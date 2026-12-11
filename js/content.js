@@ -86,7 +86,7 @@ const CONTENT = {
           photos: [{ src: "assets/about/game-1.jpg", caption: "A game I made" }] },
         { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new.",
           photos: [{ src: "assets/about/learn-1.jpg", caption: "At Illinois Tech" }] },
-        { tag: "Fun",     level: 50, name: "Movie Watcher",       text: "Favorite Movie: Knives Out",
+        { tag: "Fun",     level: 50, name: "Media Enjoyer",       text: "Favorite Show: Naruto\nFavorite Movie: Knives Out",
           photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
       ],
     },
