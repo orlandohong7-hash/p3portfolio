@@ -186,6 +186,13 @@ const App = (() => {
     const el = $("screen");
     el.classList.toggle("entering", entering);   // entrance animations only on first draw
     el.innerHTML = scr.render(state.screen);
+    updateHelp();
+  }
+
+  // Just the bottom-right help, without redrawing the screen. Screens that
+  // animate things themselves (ABOUT's glass) call this via App.updateHelp().
+  function updateHelp() {
+    const scr = Screens[state.screenId];
     const keys = [["⏎", "Confirm"], ["Esc", "Back"]];
     if (scr.tabCount && scr.tabCount(state.screen) > 1) keys.unshift(["Q/E", "Switch"]);
     setHelp(scr.hint(state.screen), "Guide", keys);
@@ -353,7 +360,8 @@ const App = (() => {
     q: "prevTab", e: "nextTab",
   };
 
-  function act(action) {
+  // `ev` is only there when a click caused this (so screens know WHERE).
+  function act(action, ev) {
     if (state.busy) return;
     if (state.mode === "title") return startFromTitle();
 
@@ -370,7 +378,10 @@ const App = (() => {
 
     // mode === "screen"
     const scr = Screens[state.screenId], st = state.screen;
-    const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    // A screen can take an action over first (ABOUT's photo glass does).
+    // handle() returns true when it dealt with it, and then we stop here.
+    if (scr.handle && scr.handle(action, st, ev)) return;
+    const dirs ={ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     if (dirs[action] && scr.move && scr.move(st, ...dirs[action])) {
       if (state.screenId === "calendar") Sound.sfx.cursor();
       return renderScreen();
@@ -504,19 +515,19 @@ const App = (() => {
       const i = listItemAt(ul, e.clientX, e.clientY);
       if (i < 0) return;
       if (i !== state.screen.idx) { state.screen.idx = i; renderScreen(); }
-      act("ok");
+      act("ok", e);
       return;
     }
     const t = e.target.closest("[data-idx],[data-act],[data-day]");
     if (!t) return;
-    if (t.dataset.act) return act(t.dataset.act);
+    if (t.dataset.act) return act(t.dataset.act, e);
     if (t.dataset.day) { state.screen.d = Number(t.dataset.day); Sound.sfx.cursor(); return renderScreen(); }
     // Select the row that was CLICKED before confirming. Before, a click
     // confirmed whatever was already selected, which was wrong whenever
     // hover hadn't caught up (e.g. the first click after the page opened).
     const i = Number(t.dataset.idx);
     if (i !== state.screen.idx) { state.screen.idx = i; Sound.sfx.cursor(); renderScreen(); }
-    act("ok");
+    act("ok", e);
   });
   $("title").addEventListener("pointerdown", () => act("ok"));
   $("help").addEventListener("click", (e) => {
@@ -532,5 +543,5 @@ const App = (() => {
   addEventListener("resize", fitStage);
 
   // Everything other files are allowed to use:
-  return { portraitHTML, toTitle };
+  return { portraitHTML, toTitle, renderScreen: () => renderScreen(), updateHelp };
 })();

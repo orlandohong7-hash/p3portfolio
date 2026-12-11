@@ -60,16 +60,33 @@ const CONTENT = {
   // ---- Screens --------------------------------------------------------
   screens: {
     // ABOUT uses the "roles list" layout: each role you play, with a level.
+    //
+    // PHOTOS: each role can have `photos`. Pick a role and press Enter (or
+    // click it): a pane of frosted glass appears. Hit it twice to shatter it
+    // and see the photo. Enter again = next photo, Esc = close.
+    //   • Put the image files in assets/about/ (jpg, png or webp).
+    //   • The frame is landscape (3:2), so wide photos fit best; others get
+    //     cropped around the middle.
+    //   • A missing file shows a "No photo yet" card with the expected path.
+    //   • Leave `photos` out (or empty) for a role with no photos.
     about: {
       title: "ABOUT",
       tagline: "BUILD SOMETHING GREAT",
       bio: "Hi, I'm Orlando, a Computer Engineering Student at Illinois Tech. I love all things computer, as well as video games, lifting, and chatting it up with my friends! I'm currently an Electrical Engineer for Ameren, but eventually, I want to get into chip design.",
       roles: [
-        { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks." },
-        { tag: "Design",  level: 42, name: "UI Designer",         text: "Interfaces with motion and personality." },
-        { tag: "Game",    level: 37, name: "Game Tinkerer",       text: "Small games and interactive experiments." },
-        { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new." },
-        { tag: "Fun",     level: 50, name: "Movie Watcher",       text: "Favorite Movie: Knives Out"}
+        { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks.",
+          photos: [
+            { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
+            { src: "assets/about/dev-2.jpg", caption: "This portfolio, early days" },
+          ] },
+        { tag: "Design",  level: 42, name: "UI Designer",         text: "Interfaces with motion and personality.",
+          photos: [{ src: "assets/about/design-1.jpg", caption: "A design I'm proud of" }] },
+        { tag: "Game",    level: 37, name: "Game Tinkerer",       text: "Small games and interactive experiments.",
+          photos: [{ src: "assets/about/game-1.jpg", caption: "A game I made" }] },
+        { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new.",
+          photos: [{ src: "assets/about/learn-1.jpg", caption: "At Illinois Tech" }] },
+        { tag: "Fun",     level: 50, name: "Movie Watcher",       text: "Favorite Movie: Knives Out",
+          photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
       ],
     },
 

@@ -514,6 +514,99 @@ body.vname-canvas .vname span { display: none; }
   background: var(--panel); border-left: 6px solid var(--cyan);
 }
 .bio b { display: block; font: 700 italic 34px var(--font-ui); color: var(--cyan-hi); margin-bottom: 6px; }
+/* "◆ 2 photos behind glass" line at the end of the bio (clickable). */
+.bio-photos {
+  display: block; margin-top: 14px; cursor: pointer;
+  font: 700 italic 24px var(--font-ui); color: var(--yellow);
+}
+.bio-photos:hover { color: var(--white); }
+
+/* --- ABOUT photo viewer: a photo behind a pane of breakable glass -------
+   Layers inside .gv-frame, bottom to top:
+     .gv-photo   the picture (or the "No photo yet" card)
+     .gv-pane    frosted glass: backdrop-filter BLURS whatever is behind it,
+                 so you get a teasing, smeared peek at the photo
+     .gv-shards  added by glass.js when it breaks (the flying pieces)
+   Tune the frame size with width/height; keep about 3:2 for photos. */
+.glass-view {
+  position: absolute; left: 700px; top: 120px; width: 800px; z-index: 3;
+  transform: rotate(-3deg); cursor: pointer;
+  animation: gvIn .42s var(--ease-snap) both;
+}
+@keyframes gvIn {
+  from { transform: translateX(160px) rotate(4deg); opacity: 0; }
+  to   { transform: rotate(-3deg); opacity: 1; }
+}
+.gv-frame {
+  position: relative; height: 480px;
+  border: 6px solid var(--white); background: var(--navy);
+  box-shadow: 14px 14px 0 var(--navy), 0 0 50px rgba(154, 241, 255, .45);
+}
+.gv-photo { position: absolute; inset: 0; overflow: hidden; }
+.gv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gv-missing { display: none; }
+.gv-photo.missing img { display: none; }
+.gv-photo.missing .gv-missing {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: repeating-linear-gradient(135deg, #0b1fa8 0 26px, #0a145c 26px 52px);
+  font: 500 26px var(--font-ui); color: var(--cyan-hi); text-align: center;
+}
+.gv-missing b { font: 900 italic 64px/1 var(--font-ui); color: var(--white); }
+.gv-missing code { font: 600 24px monospace; color: var(--yellow); background: rgba(0, 0, 0, .35); padding: 4px 12px; }
+
+.gv-pane {
+  position: absolute; inset: 0;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  background: linear-gradient(125deg, rgba(255,255,255,.55), rgba(190,235,255,.25) 42%, rgba(255,255,255,.1) 58%, rgba(255,255,255,.42));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.8), inset 0 0 70px rgba(255,255,255,.35);
+}
+/* Two diagonal glare streaks, like light catching the glass. */
+.gv-pane::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 18%, rgba(255,255,255,.5) 19% 23%, transparent 24% 29%, rgba(255,255,255,.3) 30% 31.5%, transparent 32.5%);
+}
+.gv-prompt {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none;   /* clicks go to the pane, so glass.js knows the exact spot */
+  color: var(--navy); text-shadow: 0 0 18px rgba(255,255,255,.9);
+}
+.gv-prompt b { font: 900 italic 96px/1 var(--font-ui); letter-spacing: -2px; animation: gvPulse 1.1s ease-in-out infinite; }
+.gv-prompt small { font: 700 italic 24px var(--font-ui); }
+.gv-prompt .p2, .gv-pane.cracked .gv-prompt .p1 { display: none; }
+.gv-pane.cracked .gv-prompt .p2 { display: block; color: var(--red); }
+@keyframes gvPulse { 50% { transform: scale(1.08) rotate(-2deg); } }
+
+/* Crack lines: each path "draws" itself from the impact outward. */
+.gv-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gv-cracks path {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: crackDraw .28s ease-out forwards;
+}
+.gv-cracks .line { stroke: #fff; stroke-width: 2.2; }
+.gv-cracks .shadow { stroke: rgba(10, 20, 92, .5); stroke-width: 5; }
+.gv-cracks .ring { animation-delay: .12s; }
+@keyframes crackDraw { to { stroke-dashoffset: 0; } }
+
+/* The flying pieces. Same frosty look as the pane (without the blur, which
+   would be too slow on ~50 moving pieces). */
+.gv-shards { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
+.gv-shard {
+  position: absolute; inset: 0;
+  background: linear-gradient(125deg, rgba(255,255,255,.8), rgba(200,240,255,.5) 45%, rgba(255,255,255,.3) 60%, rgba(255,255,255,.65));
+}
+
+/* Caption bar under the photo: slides in once the glass is broken. */
+.gv-caption {
+  display: flex; align-items: center; gap: 16px; margin-top: 22px; padding: 6px 22px 6px 0;
+  background: var(--white); color: var(--ink); font: 700 italic 34px var(--font-ui);
+  transform: skewX(-10deg) translateY(24px); opacity: 0;
+  transition: transform .3s var(--ease-pop) .15s, opacity .2s .15s;
+}
+.glass-view.broken .gv-caption { transform: skewX(-10deg); opacity: 1; }
+.gv-caption .tag { background: var(--navy); color: var(--cyan-hi); padding: 0 18px; font-size: 28px; }
+.gv-caption .txt { flex: 1; }
+.gv-count { font: 300 italic 30px var(--font-ui); color: var(--blue); }
+.gv-next { font: 800 italic 26px var(--font-ui); color: var(--red); }
 
 /* 6e. SOCIAL LINK ------------------------------------------------------ */
 .slist { position: absolute; left: 50px; top: 120px; }

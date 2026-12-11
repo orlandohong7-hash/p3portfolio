@@ -127,7 +127,7 @@ const Sound = (() => {
   // Pick one by changing CURSOR_STYLE, save, refresh, and hover the menu.
   // `d` is a tiny random detune (±2%) so repeats don't sound robotic.
   // Tuning: lower f0/f1 = lower pitch, bigger dur = longer, vol = loudness.
-  const CURSOR_STYLE = "pop";
+  const CURSOR_STYLE = "bloop";
   const cursorStyles = {
     // A round, soft "pop", like a water drop. Two notes an octave apart
     // falling together give it body; the short muffled tick is the "click".
@@ -189,6 +189,26 @@ const Sound = (() => {
       [554, 659, 831, 988, 1245].forEach((f, i) => tone({ type: "sine", f0: f, dur: 1.4, vol: 0.12, at: i * 0.05, send: 0.6 }));
       noise({ type: "lowpass", f0: 200, f1: 3000, q: 3, dur: 0.8, vol: 0.3 });
       bubbles(8, 0.6);
+    },
+    // ABOUT glass, hit 1: a dull "thunk" (the body of the hit) + a short,
+    // dry snap (the crack itself). Kept low so it's punchy, not shrill.
+    crack() {
+      if (!ctx) return;
+      tone({ type: "sine", f0: 170, f1: 70, dur: 0.16, vol: 0.45 });
+      noise({ type: "bandpass", f0: 2200, f1: 900, q: 1.2, dur: 0.07, vol: 0.3 });
+      tone({ type: "square", f0: 420, f1: 300, dur: 0.025, vol: 0.06, at: 0.03 });   // a second little tick
+    },
+    // ABOUT glass, hit 2: a low boom + a crash of noise that falls in pitch,
+    // then a few glass "tinkles" landing at random times with some echo.
+    shatter() {
+      if (!ctx) return;
+      tone({ type: "sine", f0: 130, f1: 45, dur: 0.3, vol: 0.5 });
+      noise({ type: "bandpass", f0: 3200, f1: 700, q: 0.7, dur: 0.45, vol: 0.38 });
+      noise({ type: "highpass", f0: 5000, dur: 0.12, vol: 0.12 });
+      for (let i = 0; i < 9; i++) {
+        const f = 1300 + Math.random() * 1500;
+        tone({ type: "sine", f0: f, f1: f * 0.97, dur: 0.06 + Math.random() * 0.1, vol: 0.04 + Math.random() * 0.03, at: 0.08 + Math.random() * 0.55, send: 0.5 });
+      }
     },
 
     // 🎯 YOUR TURN (Challenge 5) ------------------------------------------

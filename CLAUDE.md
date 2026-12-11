@@ -18,6 +18,8 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
 - `js/player.js`: music player (playlist, Fisher–Yates shuffle, volume drop-down).
 - `js/audio.js`: Web Audio (`Sound`): synthesized SFX, song routing (`Song`), fallback synth music.
 - `js/background.js`: WebGL water (title screen) + floating shards, `burst()`.
+- `js/glass.js`: ABOUT's breakable photo glass (`Glass.crack/shatter`): crack web → clip-path shards.
+  Photos live in `assets/about/`, listed per role in `content.js` (`photos: [{src, caption}]`).
 - `css/style.css`: everything visual; tokens in `:root` (`--panel` = shared navy text panel).
 - `LEARN.md`: the user's learning guide and challenges. `serve.py`: range-capable dev server.
 
@@ -41,6 +43,9 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
 - **Menu hover**: `listItemAt(ul, x, y)` hit-tests any tilted `.commands` list geometrically (undo
   the view's on-screen scale and the 9° tilt, use each item's resting row + its `--x`). Used by the
   main menu (`menuItemAt`) and SYSTEM. Their `li`s have `pointer-events: none`; don't go back to DOM hover.
+- **Screen hook**: a screen may define `handle(action, st, ev)`; `act()` calls it first and stops if
+  it returns true. ABOUT uses it so the glass animates without `renderScreen()` wiping it mid-flight
+  (it calls `App.renderScreen()` / `App.updateHelp()` itself).
 - **Audio**: starts only after the first key/click. Song gain = `LEVEL` (0.1) × slider
   (0..1, default 0.5, saved as `musicVolume`). Player keys P/N/B/H, ignored on the title.
 - Italic gradient labels (`background-clip: text`) need padding + equal negative margin or
