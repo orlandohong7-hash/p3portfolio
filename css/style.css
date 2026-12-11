@@ -1,0 +1,556 @@
+/* =====================================================================
+   style.css — how everything LOOKS
+   ---------------------------------------------------------------------
+   Read top to bottom. Sections:
+     1. Design tokens (colors, fonts)  ← tweak these first!
+     2. Page + stage scaling
+     3. Title screen
+     4. Main menu (the slanted command list + selection wedge)
+     5. Shared screen parts (giant title, tabs, help bar)
+     6. One block per screen layout
+     7. Animations (@keyframes)
+   ===================================================================== */
+
+/* 1. DESIGN TOKENS ------------------------------------------------------
+   CSS custom properties ("variables"). Change one here and every rule
+   that uses var(--name) updates. Colors were sampled from the video.   */
+:root {
+  --cyan: #63dcff;        /* unselected menu text */
+  --cyan-hi: #9af1ff;
+  --sky: #3fc8ff;         /* top of the water */
+  --blue: #1257f0;
+  --deep: #0a1fb0;        /* bottom of the water */
+  --navy: #0a145c;        /* dark text on white */
+  --ink: #05060f;         /* near-black for bars and selected text */
+  --red: #ff1f3d;         /* the selection stripe */
+  --pink: #ff5fa2;        /* wedge edge, arrows, "today" marker */
+  --yellow: #ffe14a;      /* stat numbers */
+  --white: #ffffff;
+
+  --font-ui: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
+
+  /* The game's motion feels snappy: fast start, soft landing. */
+  --ease-snap: cubic-bezier(.2, .9, .2, 1);
+  --ease-pop: cubic-bezier(.3, 1.6, .5, 1);   /* overshoots a little */
+}
+
+/* 2. PAGE + STAGE ------------------------------------------------------ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--deep); }
+body { font-family: var(--font-ui); color: var(--white); user-select: none; }
+
+/* Both canvases fill the whole window, behind the UI. */
+#water, #shards { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* Fallback if WebGL is unavailable: a plain CSS gradient. */
+#water { background: linear-gradient(180deg, var(--sky) 0%, var(--blue) 45%, var(--deep) 100%); }
+#shards { pointer-events: none; }
+
+/* Background video: covers the window like the water does. object-fit:
+   cover crops instead of stretching. Only shown when app.js adds .has-video. */
+/* The sharp video is sized by JS (fitStage in app.js) to the stage's exact
+   on-screen rectangle. The source video and the game's menu use identical
+   framing (measured: scale 1.0, offset 0), so stage-aligned = game-aligned. */
+#bgvideo { position: fixed; display: none; object-fit: fill; }
+/* The blurred copy covers any space outside the stage (letterbox bars). */
+#bgfill {
+  position: fixed; inset: 0; width: 100%; height: 100%; display: none;
+  object-fit: cover; filter: blur(28px) brightness(.85); transform: scale(1.08);
+}
+body.has-video #bgvideo, body.has-video #bgfill { display: block; }
+/* Intro layers: same placement as the loop's two layers, shown only while
+   the intro plays (app.js adds .intro-playing to <body>). */
+#bgintro { position: fixed; display: none; object-fit: fill; }
+#bgintrofill {
+  position: fixed; inset: 0; width: 100%; height: 100%; display: none;
+  object-fit: cover; filter: blur(28px) brightness(.85); transform: scale(1.08);
+}
+body.intro-playing #bgintro, body.intro-playing #bgintrofill { display: block; }
+/* Title screen: keep him OFF screen so the drop-in is a surprise. The video
+   layers hide and the code-drawn water (background.js) shows instead. */
+/* The music player appears with the menu, not on the title. */
+body.on-title #player { display: none; }
+body.on-title #bgvideo, body.on-title #bgfill,
+body.on-title #bgintro, body.on-title #bgintrofill { display: none; }
+/* The video already has the character, so hide the drawn one and the faded copies. */
+body.has-video #portrait, body.has-video .ghost-art, body.has-video .about-art { display: none; }
+
+/* The stage is always 1600×900 "design pixels". app.js sets --s (scale)
+   so it fits the window. Designing at one fixed size means every number
+   in this file can be read straight off a screenshot. */
+/* fitStage() in app.js sets --s (zoom) and --ox/--oy (where the top-left
+   corner goes, chosen to keep his face in the same spot on any window). */
+#stage {
+  position: fixed; left: 0; top: 0;
+  width: 1600px; height: 900px;
+  transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--s, 1));
+  transform-origin: 0 0;
+}
+
+.view { position: absolute; inset: 0; visibility: hidden; }
+.view.active { visibility: visible; }
+/* Section pages use the whole 1600×900 layout, so shrink them (around the
+   centre) to fit inside the part of the stage that's actually on screen. */
+#screen { transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(var(--fit, 1)); transform-origin: center; }
+
+/* 3. TITLE SCREEN ------------------------------------------------------ */
+#title { cursor: pointer; }
+.title-name {
+  /* + var(--cl): moves in by however much of the stage is off-screen (see fitStage in app.js) */
+  position: absolute; left: calc(110px + var(--cl, 0px)); top: 240px;
+  font: 400 200px/0.9 var(--font-display);
+  letter-spacing: -2px;
+  transform: skewX(-10deg);                        /* fake italic for Anton */
+  text-shadow: 10px 10px 0 var(--deep), 0 0 60px rgba(120, 230, 255, .6);
+  animation: rise .9s var(--ease-snap) both;
+}
+.title-role {
+  position: absolute; left: calc(130px + var(--cl, 0px)); top: 450px;
+  font: 800 italic 56px var(--font-ui); color: var(--cyan-hi);
+  animation: rise .9s .15s var(--ease-snap) both;
+}
+.press {
+  position: absolute; left: calc(130px + var(--cl, 0px)); bottom: calc(170px + var(--cb, 0px));
+  font: 800 italic 40px var(--font-ui); letter-spacing: 4px;
+  animation: blink 1.6s ease-in-out infinite;
+}
+.title-sound { position: absolute; left: calc(132px + var(--cl, 0px)); bottom: calc(130px + var(--cb, 0px)); font: 500 italic 24px var(--font-ui); opacity: .7; }
+
+/* 4. MAIN MENU --------------------------------------------------------- */
+
+/* The giant vertical name on the left edge. writing-mode turns the text
+   sideways; the animation scrolls it forever (the text is repeated in
+   JS so the loop is seamless). */
+.vname {
+  position: absolute; left: var(--cl, 0px); top: 0; width: 230px; height: 100%;
+  overflow: hidden; background: var(--white);
+  clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+}
+.vname span {
+  position: absolute; top: 0;
+  writing-mode: vertical-rl;
+  font: 400 300px/0.9 var(--font-display); white-space: nowrap;
+  animation: scrollDown 40s linear infinite;
+}
+#vname1 { left: -150px; color: #8c93a3; }   /* grey echo behind */
+#vname2 { left: 6px; color: var(--ink); animation-duration: 28s; }
+/* With a background video, nameStrip.js draws the text on a canvas instead,
+   clipped so the character in the video covers it. Hide the CSS version. */
+body.vname-canvas .vname { background: none; clip-path: none; }
+body.vname-canvas .vname span { display: none; }
+.vname canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Portrait (your photo with a duotone filter, or the SVG illustration). */
+#portrait {
+  position: absolute; left: 70px; top: -30px; width: 640px; height: 980px;
+  pointer-events: none;
+  animation: bob 6s ease-in-out infinite;   /* floating underwater */
+}
+#portrait svg, #portrait img { width: 100%; height: 100%; object-fit: cover; overflow: visible; }
+.ghost-art svg, .about-art svg { overflow: visible; }
+#portrait img { filter: url(#duotone); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+
+.wallet {
+  position: absolute; left: calc(140px + var(--cl, 0px)); top: calc(46px + var(--ct, 0px)); min-width: 230px;
+  background: var(--white); color: var(--ink); border: 2px solid #222;
+  padding: 6px 18px 6px 14px;
+}
+.wallet b { display: block; font: 500 italic 36px/1 var(--font-ui); }
+.wallet small { font: 700 italic 14px var(--font-ui); }
+
+/* The command list. The whole list is rotated; each item also gets its
+   own size (--size) and horizontal nudge (--x) from content.js. */
+.commands {
+  position: absolute; left: 660px; top: 235px;
+  list-style: none;
+  transform: rotate(-9deg);
+  transform-origin: left top;
+}
+.commands li {
+  position: relative; width: max-content; white-space: nowrap;   /* never wrap: the red copy must stay on one line too */
+  font: 900 italic calc(78px * var(--size, 1)) / 0.74 var(--font-ui);   /* lines overlap, like the clip */
+  letter-spacing: -2px;
+  color: var(--cyan);
+  transform: translateX(calc(var(--x, 0) * 1px));
+  transform-origin: 0 60%;
+  transition: transform .14s var(--ease-pop), color .08s;
+  pointer-events: none;   /* the mouse is handled by menuItemAt() in app.js */
+}
+/* Gradient-filled text: paint a gradient as the background, then
+   background-clip: text cuts it to the letter shapes. */
+.commands li .lbl {
+  position: relative; z-index: 2;
+  background: linear-gradient(180deg, #8ff0ff 0%, #4fdcff 50%, #28b2f2 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* Italic letters lean OUT of their box, and the gradient is only painted
+     inside the box, so the last letter's tip went invisible. Padding widens
+     the painted area; the equal negative margin cancels the extra space so
+     nothing moves. */
+  padding: 0 .14em 0 .06em; margin: 0 -.14em 0 -.06em;
+}
+/* every other item a touch darker, so the stack has rhythm */
+.commands li:nth-child(even) .lbl { background-image: linear-gradient(180deg, #74e6ff 0%, #38c8ff 50%, #1d98e6 100%); }
+.commands li.sel .lbl { background: none; color: var(--ink); }
+
+/* --- The SELECTED item ------------------------------------------------
+   Built from three clip-path shapes stacked behind the black text:
+     .w-pink  (pink edge, peeks out top-right)
+     .w-white (the big white wedge)
+     .w-red   (red stripe through the lower half)
+   clip-path: polygon(...) cuts an element to any shape. Points are
+   "x y" percentages of the element's box, clockwise.                  */
+.commands li .w { position: absolute; inset: -42% -34% -30% -12%; z-index: 0; display: none; }
+.commands li .w-pink  { background: var(--pink);  clip-path: polygon(3% 84%, 100% 0%, 95% 36%, 9% 96%); }
+.commands li .w-white { background: var(--white); clip-path: polygon(0% 80%, 96% 4%, 89% 52%, 4% 93%); }
+.commands li .w-red   { background: var(--red);   clip-path: polygon(-2% 74%, 74% 47%, 76% 66%, 0% 90%); }
+
+.commands li.sel {
+  color: var(--ink); z-index: 5;
+  transform: translateX(calc(var(--x, 0) * 1px - 34px)) scale(1.3) rotate(-3deg);   /* selected word steps LEFT */
+}
+.commands li.sel .w { display: block; animation: wedgeIn .2s var(--ease-pop) both; transform-origin: 0 80%; }
+.commands li.sel .w-red { animation-delay: .03s; }
+/* Red copy of the label, offset down-right: gives the "printed twice" look. */
+.commands li.sel .lbl::before {
+  content: attr(data-t); position: absolute; left: 5px; top: 4px; z-index: -1;
+  color: var(--red); clip-path: inset(46% -10% -10% -10%);
+}
+
+/* Items fly in from the right when the menu opens (staggered by --i). */
+#menu.entering .commands li { animation: flyIn .38s var(--ease-snap) both; animation-delay: calc(var(--i) * 28ms); }
+#menu.entering .wallet { animation: dropIn .35s var(--ease-snap) both; }
+
+/* 5. SHARED SCREEN PARTS ----------------------------------------------- */
+.help {
+  position: absolute; right: var(--cr, 0px); bottom: calc(30px + var(--cb, 0px)); width: 600px;
+  text-align: right; z-index: 40; padding-right: 36px;
+  text-shadow: 0 2px 8px rgba(10, 20, 92, .8);   /* stays readable over white areas */
+}
+.help-title { font: 700 italic 34px/1 var(--font-ui); }
+.help-title small {
+  display: flex; align-items: center; gap: 6px;
+  font: 700 italic 12px var(--font-ui); margin: 2px -36px 8px auto; width: 75%;
+}
+.help-title small::after { content: ""; flex: 1; height: 2px; background: var(--white); }
+.help-keys { font: 700 italic 26px var(--font-ui); display: flex; justify-content: flex-end; gap: 18px; }
+.help-keys span { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.help-keys kbd {
+  font: 800 15px var(--font-ui); min-width: 28px; height: 28px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--white); border-radius: 14px;
+}
+
+/* MUSIC PLAYER (built by player.js) -----------------------------------
+   Deliberately low-key: one slim translucent row that brightens on hover.
+   backdrop-filter blurs whatever is behind it (frosted glass). */
+#player {
+  position: absolute; right: calc(30px + var(--cr, 0px)); top: calc(26px + var(--ct, 0px)); z-index: 45;
+  display: flex; align-items: center; gap: 4px;
+  max-width: 330px; padding: 6px 10px 8px 12px;
+  background: rgba(5, 10, 40, .28);
+  backdrop-filter: blur(6px);
+  border-radius: 4px;
+  opacity: .72; transition: opacity .2s, background .2s;
+}
+#player:hover { opacity: 1; background: rgba(5, 10, 40, .5); }
+#player .pl-info { display: flex; flex-direction: column; min-width: 0; margin: 0 6px 0 8px; line-height: 1.05; }
+#player .pl-title, #player .pl-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* "..." if too long */
+#player .pl-title { font: 700 italic 17px var(--font-ui); }
+#player .pl-artist { font: 500 italic 13px var(--font-ui); color: var(--cyan-hi); opacity: .8; }
+#player button {
+  width: 24px; height: 24px; flex: none; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; background: none; color: var(--white);
+  opacity: .75; transition: opacity .12s, color .12s, transform .1s;
+}
+#player button svg { width: 14px; height: 14px; fill: currentColor; }
+#player button:hover { opacity: 1; color: var(--cyan); }
+#player button:active { transform: scale(.85); }
+#player .pl-main svg { width: 17px; height: 17px; }
+#player.shuffle-on .pl-shuffle { color: var(--pink); opacity: 1; }   /* pink when shuffle is on */
+/* Volume: a speaker button with a little panel that drops down beneath it. */
+/* z-index lifts the speaker + panel ABOVE the progress bar, which sits in
+   the gap between them; otherwise crossing the bar counted as "leaving"
+   and the panel closed before you could reach the slider. */
+#player .pl-vol { position: relative; z-index: 2; display: flex; }
+#player .pl-vol-pop {
+  position: absolute; top: 100%; right: -10px; margin-top: 12px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: rgba(5, 10, 40, .75); backdrop-filter: blur(6px); border-radius: 4px;
+  /* Hidden: visibility:hidden also stops it catching the mouse. Closing
+     waits 0.35 s (the delay on visibility/opacity), so a wobbly mouse path
+     on the way to the slider doesn't snap it shut. */
+  opacity: 0; transform: translateY(-6px); visibility: hidden;
+  transition: opacity .15s .35s, transform .15s .35s, visibility 0s .5s;
+}
+/* An invisible bridge over the gap, so moving the mouse down into the panel doesn't close it. */
+#player .pl-vol-pop::before { content: ""; position: absolute; left: -10px; right: 0; top: -16px; height: 16px; }
+#player .pl-vol:hover .pl-vol-pop, #player .pl-vol.open .pl-vol-pop, #player .pl-vol.dragging .pl-vol-pop {
+  opacity: 1; transform: none; visibility: visible;
+  transition: opacity .15s, transform .15s, visibility 0s;   /* open instantly */
+}
+#player .pl-vol.open .pl-vol-btn { color: var(--cyan); opacity: 1; }
+#player .pl-vol-track { position: relative; width: 110px; height: 16px; cursor: pointer; touch-action: none; }
+#player .pl-vol-track::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 4px; background: rgba(255, 255, 255, .2); }
+#player .pl-vol-track i { position: absolute; left: 0; top: 6px; height: 4px; background: var(--cyan); }
+#player .pl-vol-track b { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--white); }
+#player .pl-vol-num { min-width: 26px; text-align: right; font: 600 italic 14px var(--font-ui); opacity: .85; }
+/* Hairline progress bar along the bottom; a bit thicker on hover so it's easy to click. */
+#player .pl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; cursor: pointer; background: rgba(255, 255, 255, .15); transition: height .15s; }
+#player:hover .pl-bar { height: 4px; }
+#player .pl-bar i { display: block; height: 100%; background: var(--cyan); transition: width .25s linear; }
+/* The little equalizer: 4 bars that bounce while music plays, flat when paused. */
+#player .pl-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; flex: none; }
+#player .pl-eq i { width: 3px; height: 3px; background: var(--cyan); border-radius: 1px; transition: height .3s; }
+#player.playing .pl-eq i { animation: eq .75s ease-in-out infinite alternate; }
+#player.playing .pl-eq i:nth-child(2) { animation-duration: .55s; animation-delay: -.2s; }
+#player.playing .pl-eq i:nth-child(3) { animation-duration: .9s;  animation-delay: -.45s; }
+#player.playing .pl-eq i:nth-child(4) { animation-duration: .65s; animation-delay: -.1s; }
+@keyframes eq { from { height: 3px; } to { height: 16px; } }
+
+/* The giant faded title peeking from the top-left of each screen. */
+.big-title {
+  position: absolute; left: 10px; top: -70px; z-index: 0;
+  font: 400 230px/1 var(--font-display); color: rgba(236, 242, 252, .92);
+  /* A navy outline (drawn behind the fill: paint-order) so the white title
+     still reads where it sits over the white parts of the video. */
+  -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill;
+  transform: skewX(-8deg); white-space: nowrap; pointer-events: none;
+}
+#screen.entering .big-title { animation: titleIn .45s var(--ease-snap) both; }
+
+/* Tabs: ‹ Q  Category  E › with page dots. Click the arrows too. */
+.tabs { position: absolute; display: flex; align-items: center; gap: 18px; z-index: 3; }
+.tabs .kc {
+  font: 900 italic 66px/1 var(--font-ui); color: var(--white);
+  -webkit-text-stroke: 3px var(--navy); paint-order: stroke fill; cursor: pointer;
+}
+.tabs .kc::before, .tabs .kc::after { color: var(--pink); -webkit-text-stroke: 0; font-size: 50px; }
+.tabs .kc.prev::before { content: "‹"; margin-right: 4px; }
+.tabs .kc.next::after { content: "›"; margin-left: 4px; }
+.tabs .tname { text-align: center; font: 700 italic 30px var(--font-ui); min-width: 220px; text-shadow: 0 2px 0 var(--navy), 0 0 12px var(--navy); }
+.tabs .dots { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+.tabs .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--white); opacity: .9; }
+.tabs .dots i.on { box-shadow: 0 0 0 3px var(--navy), 0 0 0 5px var(--white); }
+
+/* Everything inside a screen slides in with a small stagger — but only on
+   the FIRST draw (app.js adds .entering), not every time you press a key. */
+#screen.entering .si { animation: slideIn .34s var(--ease-snap) both; animation-delay: calc(var(--i, 0) * 32ms); }
+
+/* The transition circle. app.js animates its clip-path. */
+#wipe { position: absolute; inset: -2px; z-index: 60; pointer-events: none; clip-path: circle(0% at 50% 50%); }
+
+/* Faded portrait behind some screens. mix-blend-mode blends it with the water. */
+.ghost-art, .about-art { position: absolute; pointer-events: none; opacity: .32; mix-blend-mode: luminosity; }
+.ghost-art { left: 150px; top: -40px; width: 600px; height: 980px; }
+.ghost-art.right { left: auto; right: 60px; }
+.about-art { left: 860px; top: -60px; width: 700px; height: 1020px; opacity: .55; filter: drop-shadow(0 0 40px rgba(154,241,255,.5)); }
+.ghost-art svg, .about-art svg, .ghost-art img, .about-art img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Selected row: white bar with a red line on top (used by several lists). */
+.row { position: relative; cursor: pointer; }
+.row.sel { background: var(--white); color: var(--navy) !important; }
+.row.sel::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: var(--red); }
+
+/* 6a. ITEM LIST (Skills) ----------------------------------------------- */
+.ilist { position: absolute; left: 560px; top: 210px; width: 680px; }
+.ilist .row {
+  display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 14px 0 20px;
+  font: 600 32px var(--font-ui); color: var(--cyan-hi);
+}
+.ilist .ico {
+  width: 46px; height: 22px; flex: none;
+  background: linear-gradient(90deg, var(--white) 0 45%, var(--cyan) 45%);
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
+.ilist .row.sel .ico { background: linear-gradient(90deg, var(--navy) 0 45%, var(--blue) 45%); }
+.ilist .name { flex: 1; }
+.pill {
+  background: var(--ink); color: var(--white); border-radius: 16px;
+  font: 500 24px var(--font-ui); padding: 0 16px; min-width: 96px; text-align: center;
+}
+.desc {
+  position: absolute; left: 600px; top: 640px; width: 560px;
+  font: 500 32px/1.15 var(--font-ui); color: var(--cyan-hi); display: flex; gap: 16px;
+}
+.desc .info {
+  flex: none; height: 22px; margin-top: 8px; padding: 0 10px; border-radius: 11px;
+  border: 2px solid var(--cyan); font: 700 14px/18px var(--font-ui);
+}
+.meter { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
+.meter i { width: 14px; height: 22px; background: var(--white); transform: skewX(-18deg); opacity: .25; }
+.meter i.on { opacity: 1; background: var(--yellow); }
+
+/* 6b. QUEST TABLE (Projects, Quests) ----------------------------------- */
+.qtable { position: absolute; left: 190px; top: 240px; width: 1040px; }
+.qtable .head, .qtable .row {
+  display: grid; grid-template-columns: 70px 1fr 140px 210px; align-items: center; gap: 12px;
+  padding: 0 14px;
+}
+.qtable .head { font: 600 italic 20px var(--font-ui); color: var(--cyan); opacity: .8; height: 32px; }
+.qtable .row { height: 50px; font: 500 30px var(--font-ui); color: #e8f7ff; }
+.qtable .no { font: 300 italic 38px var(--font-ui); }
+.qtable .when { text-align: center; }
+.chip {
+  justify-self: start; border: 2px solid var(--white);
+  background: var(--cyan); color: var(--navy); font: 800 italic 24px/1.15 var(--font-ui); padding: 0 10px;
+}
+.chip.done { background: var(--white); }
+.task { position: absolute; left: 260px; top: 590px; width: 820px; }
+.task h3 { font: 500 italic 44px var(--font-ui); color: var(--cyan-hi); }
+.task p { font: 500 28px/1.25 var(--font-ui); margin: 6px 0 0 24px; }
+.task p::before { content: "● "; font-size: 18px; vertical-align: middle; }
+.task .go { color: var(--yellow); font-style: italic; }
+
+/* 6c. PARTY (Experience) ----------------------------------------------- */
+.party { position: absolute; left: 0; top: 70px; }
+.party .row {
+  display: flex; align-items: center; width: 900px; height: 96px; margin-bottom: 12px;
+  background: var(--ink); color: var(--white) !important;
+  clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
+}
+.party .row.sel { background: var(--ink); outline: none; box-shadow: inset 0 0 0 4px var(--white); }
+.party .row.sel::before { display: none; }
+.party .tag {
+  width: 90px; text-align: center; font: 900 italic 30px var(--font-ui);
+  transform: rotate(-14deg); color: var(--white);
+}
+.party .face {
+  width: 190px; height: 100%; display: grid; place-items: center;
+  font: 400 54px var(--font-display); color: var(--ink);
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
+.party .who { width: 280px; padding-left: 16px; }
+.party .who b { display: block; font: 600 34px/1 var(--font-ui); }
+.party .who small { font: 500 italic 22px var(--font-ui); color: var(--cyan); }
+.party .lv { width: 150px; font: 300 italic 40px var(--font-ui); }
+.party .lv small { font-size: 18px; margin-right: 4px; }
+.party .stat { width: 100px; font: 300 italic 44px var(--font-ui); color: var(--yellow); border-bottom: 3px solid var(--yellow); margin-right: 18px; }
+.party .stat.b { color: var(--cyan); border-color: var(--cyan); }
+.party .stat small { font-size: 14px; margin-right: 2px; }
+.party-detail { position: absolute; left: 960px; top: 250px; width: 520px; }
+.party-detail h3 { font: 900 italic 64px/1 var(--font-ui); color: var(--white); text-shadow: 4px 4px 0 var(--navy); }
+.party-detail h4 { font: 600 italic 32px var(--font-ui); color: var(--cyan-hi); margin: 8px 0 16px; }
+.party-detail p { font: 500 30px/1.25 var(--font-ui); }
+
+/* 6d. ROLES (About) ---------------------------------------------------- */
+/* The list sits over his white shirt, so every row gets its own dark,
+   see-through bar (the selected row is the white one). */
+.plist { position: absolute; left: 30px; top: 190px; width: 620px; }
+.plist .row {
+  display: flex; align-items: baseline; gap: 14px; height: 58px; padding: 0 12px; margin-bottom: 6px;
+  color: var(--white); background: rgba(10, 20, 92, .82);
+}
+.plist .tag {
+  width: 120px; text-align: center; font: 800 italic 32px/1.2 var(--font-ui); color: var(--cyan);
+}
+.plist .row.sel { background: var(--white); }   /* beats the dark bar above (more specific) */
+.plist .row.sel .tag { background: var(--cyan); color: var(--navy); clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+.plist .lv { font: 300 italic 46px var(--font-ui); color: var(--cyan-hi); }
+.plist .row.sel .lv { color: var(--blue); }
+.plist .lv small { font-size: 20px; margin-right: 2px; }
+.plist .nm { font: 500 30px var(--font-ui); }
+.plist .nm::before { content: "· "; }
+.tagline {
+  position: absolute; left: 660px; top: 230px; width: 900px; z-index: 1;
+  font: 900 italic 120px/0.85 var(--font-ui); color: var(--cyan);
+  -webkit-text-stroke: 3px var(--white); paint-order: stroke fill;
+  transform: rotate(-6deg); opacity: .9; pointer-events: none;
+}
+/* The bio sits on the open water to the right (not over his face), on a
+   dark panel with a cyan edge so it's easy to read. */
+.bio {
+  position: absolute; left: 900px; top: 470px; width: 600px; z-index: 2;
+  padding: 18px 24px 20px; font: 500 28px/1.25 var(--font-ui);
+  background: rgba(10, 20, 92, .82); border-left: 6px solid var(--cyan);
+}
+.bio b { display: block; font: 700 italic 34px var(--font-ui); color: var(--cyan-hi); margin-bottom: 6px; }
+
+/* 6e. SOCIAL LINK ------------------------------------------------------ */
+.slist { position: absolute; left: 50px; top: 120px; }
+.slist h2 { font: 900 italic 64px var(--font-ui); margin-bottom: 6px; text-shadow: 4px 4px 0 var(--navy); }
+.slist .card {
+  position: relative; width: 470px; height: 96px; margin: 0 0 14px calc(var(--i) * 10px);
+  background: var(--cyan); color: var(--navy);
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+  cursor: pointer; transition: transform .14s var(--ease-pop);
+  display: grid; grid-template-columns: 70px 1fr auto; grid-template-rows: 58px 38px;
+}
+.slist .card .num { grid-row: span 2; display: grid; place-items: center; font: 400 54px var(--font-display); font-style: italic; }
+.slist .card .nm { font: 500 italic 46px/58px var(--font-ui); }
+.slist .card .rk { font: 900 italic 58px/58px var(--font-ui); padding-right: 22px; }
+.slist .card .rk small { font: 800 italic 18px var(--font-ui); margin-right: 6px; }
+.slist .card .sub {
+  grid-column: 2 / span 2; background: var(--white); color: var(--navy);
+  font: 600 24px/38px var(--font-ui); text-align: center; margin-right: 10px;
+}
+.slist .card.sel { background: var(--ink); color: var(--white); transform: translateX(26px); box-shadow: none; }
+.slist .card.sel::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 14px; background: var(--red); }
+.social-word {
+  position: absolute; left: 640px; top: 180px; font: 400 230px/1 var(--font-display);
+  color: rgba(200, 205, 220, .55); transform: rotate(-62deg); transform-origin: left bottom; white-space: nowrap; pointer-events: none;
+}
+.social-open { position: absolute; left: 900px; top: 640px; font: 700 italic 34px var(--font-ui); color: var(--yellow); }
+
+/* 6f. CALENDAR --------------------------------------------------------- */
+.cal-blob { position: absolute; left: 1130px; top: -60px; width: 780px; height: 780px; border-radius: 50%; background: var(--white); }
+.cal-head { position: absolute; left: 30px; top: 10px; }
+.cal-head h2 { font: 900 italic 80px/1 var(--font-ui); text-shadow: 4px 4px 0 var(--navy); }
+.cal-year { position: absolute; left: 250px; top: 112px; font: 800 italic 26px var(--font-ui); letter-spacing: 8px; }
+.cal-month {
+  position: absolute; left: 420px; top: 40px; font: 400 260px/1 var(--font-display);
+  color: var(--navy); transform: skewX(-8deg);
+}
+.cal-side { position: absolute; top: 120px; font: 400 150px/1 var(--font-display); color: var(--navy); transform: skewX(-8deg); cursor: pointer; }
+.cal-side.prev { left: 40px; } .cal-side.next { left: 730px; }
+.cal-side kbd { font: 900 italic 60px var(--font-ui); color: var(--white); -webkit-text-stroke: 3px var(--navy); paint-order: stroke fill; vertical-align: middle; }
+.cal-grid { position: absolute; left: 70px; top: 300px; display: grid; grid-template-columns: repeat(7, 92px); row-gap: 8px; }
+.cal-grid .wd { font: 800 italic 26px var(--font-ui); text-align: center; }
+.cal-grid .d {
+  position: relative; height: 70px; display: grid; place-items: center; cursor: pointer;
+  font: 500 italic 44px var(--font-ui); color: var(--white);
+}
+.cal-grid .sun { color: #ff3a5c; } .cal-grid .sat { color: var(--cyan-hi); }
+.cal-grid .d.ev::after { content: ""; position: absolute; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--white); }
+.cal-grid .d.sel { background: radial-gradient(circle, rgba(10, 20, 92, .55) 56%, #e5c467 58%, #e5c467 62%, transparent 64%); }
+.cal-grid .d.today::before {
+  content: "TODAY"; position: absolute; top: -6px; font: 800 13px var(--font-ui); color: var(--white);
+}
+.cal-grid .d.today { background-image: linear-gradient(135deg, transparent 58%, var(--pink) 58% 76%, transparent 76%); }
+/* Selected AND today: stack both backgrounds (comma-separated, first is on top). */
+.cal-grid .d.today.sel { background-image: linear-gradient(135deg, transparent 58%, var(--pink) 58% 76%, transparent 76%), radial-gradient(circle, rgba(10, 20, 92, .55) 56%, #e5c467 58%, #e5c467 62%, transparent 64%); }
+.cal-events { position: absolute; left: 1210px; top: 330px; width: 430px; color: var(--navy); }
+.cal-events .date { display: inline-block; background: var(--cyan); color: var(--navy); font: 800 italic 28px var(--font-ui); padding: 0 18px; transform: skewX(-12deg); }
+.cal-events p { font: 500 28px/1.3 var(--font-ui); margin: 10px 0 0 10px; }
+.cal-events p::before { content: "● "; font-size: 16px; vertical-align: middle; color: var(--blue); }
+
+/* 6g. SYSTEM ----------------------------------------------------------- */
+.sys-white { position: absolute; inset: 0; background: var(--white); clip-path: polygon(0 0, 52% 0, 30% 100%, 0 100%); }
+.sys-word {
+  position: absolute; left: 60px; top: 920px; font: 400 330px/1 var(--font-display); color: var(--ink);
+  transform: rotate(-58deg); transform-origin: left top; white-space: nowrap; pointer-events: none;
+}
+.sys-circle {
+  position: absolute; left: 500px; top: -330px; width: 1000px; height: 1000px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 70%, #1d3ee0, #0b1fa8 70%);
+  box-shadow: 0 0 0 8px rgba(255, 255, 255, .12);
+}
+.commands.sys { left: 830px; top: 400px; }
+.commands.sys li { font-size: calc(64px * var(--size, 1)); }
+.commands.sys li .val { font-size: .62em; color: var(--yellow); margin-left: 16px; }
+.commands.sys li.sel .val { color: var(--red); }
+
+/* 7. ANIMATIONS -------------------------------------------------------- */
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes rise { from { opacity: 0; transform: translateY(40px) skewX(-10deg); } }
+@keyframes scrollDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-14px) rotate(-.6deg); } }
+@keyframes wedgeIn { from { transform: scaleX(0) scaleY(.4); opacity: .3; } }
+@keyframes flyIn { from { opacity: 0; transform: translateX(260px); } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-60px); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-80px); } }
+@keyframes titleIn { from { opacity: 0; transform: translateX(-200px) skewX(-8deg); } }
+
+/* Respect people who turn off animations in their OS settings. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}

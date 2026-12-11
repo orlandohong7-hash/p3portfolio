@@ -1,0 +1,13 @@
+# Python cache from serve.py
+__pycache__/
+*.pyc
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / personal settings
+.vscode/
+.idea/
+.claude/settings.local.json

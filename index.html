@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio</title>
+
+  <!-- Fonts: Barlow Condensed has real heavy *italic* weights (the slanted menu look).
+       Anton is an ultra-condensed display face for the giant background words. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,400;0,600;0,800;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="on-title">
+  <!-- LAYER 1: the animated underwater background (WebGL shader, see js/background.js) -->
+  <canvas id="water"></canvas>
+
+  <!-- LAYER 1b: optional looping background video (CONTENT.backgroundVideo).
+       muted + playsinline are required for browsers to autoplay a video.
+       #bgfill  = blurred copy that fills the whole window (behind)
+       #bgvideo = sharp copy pinned to the exact 16:9 stage rectangle, so it
+                  lines up with the menu the same way it does in the game. -->
+  <video id="bgfill" muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <video id="bgvideo" muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <!-- The one-time intro (splash + drop-in) plays on top of the loop after
+       you leave the title screen, then hands off to the loop underneath. -->
+  <video id="bgintrofill" muted playsinline preload="auto" aria-hidden="true"></video>
+  <video id="bgintro" muted playsinline preload="auto" aria-hidden="true"></video>
+
+  <!-- LAYER 2: floating glass shards (2D canvas, see js/background.js) -->
+  <canvas id="shards"></canvas>
+
+  <!-- LAYER 3: the UI "stage". It is designed at a fixed 1600×900 size and
+       scaled to fit the window, exactly like a game's HUD. See fitStage() in app.js. -->
+  <div id="stage">
+
+    <!-- Title screen ------------------------------------------------- -->
+    <section id="title" class="view active">
+      <div class="title-name" id="titleName"></div>
+      <div class="title-role" id="titleRole"></div>
+      <div class="press">PRESS ANY KEY</div>
+      <div class="title-sound">♪ best with sound on</div>
+    </section>
+
+    <!-- Main menu ---------------------------------------------------- -->
+    <section id="menu" class="view">
+      <div class="vname" aria-hidden="true"><span id="vname1"></span><span id="vname2"></span></div>
+      <div id="portrait"></div>
+      <div class="wallet"><b id="walletValue"></b><small id="walletLabel"></small></div>
+      <ul class="commands" id="commands" role="menu"></ul>
+    </section>
+
+    <!-- Sub-screens get rendered into here by app.js ------------------ -->
+    <section id="screen" class="view"></section>
+
+    <!-- Bottom-right help, shared by every view ----------------------- -->
+    <div class="help" id="help">
+      <div class="help-title"><span id="helpText"></span><small id="helpKind">Command</small></div>
+      <div class="help-keys" id="helpKeys"></div>
+    </div>
+
+    <!-- The circle that wipes across the screen during transitions -->
+    <div id="wipe"></div>
+  </div>
+
+  <!-- Script order matters: later files use things defined in earlier ones. -->
+  <script src="js/content.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/nameStrip.js"></script>
+</body>
+</html>
