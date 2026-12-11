@@ -25,6 +25,9 @@
   --red: #ff1f3d;         /* the selection stripe */
   --pink: #ff5fa2;        /* wedge edge, arrows, "today" marker */
   --yellow: #ffe14a;      /* stat numbers */
+  /* Dark see-through bar behind text that sits over the bright video
+     (his white shirt, pale water). First used on ABOUT; every screen shares it. */
+  --panel: rgba(10, 20, 92, .82);
   --white: #ffffff;
 
   --font-ui: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -246,17 +249,18 @@ body.vname-canvas .vname span { display: none; }
 
 /* MUSIC PLAYER (built by player.js) -----------------------------------
    Deliberately low-key: one slim translucent row that brightens on hover.
-   backdrop-filter blurs whatever is behind it (frosted glass). */
+   backdrop-filter blurs whatever is behind it (frosted glass). It sits on
+   the palest part of the water, so the glass is dark enough to read. */
 #player {
   position: absolute; right: calc(30px + var(--cr, 0px)); top: calc(26px + var(--ct, 0px)); z-index: 45;
   display: flex; align-items: center; gap: 4px;
   max-width: 330px; padding: 6px 10px 8px 12px;
-  background: rgba(5, 10, 40, .28);
+  background: rgba(5, 10, 40, .6);
   backdrop-filter: blur(6px);
   border-radius: 4px;
-  opacity: .72; transition: opacity .2s, background .2s;
+  opacity: .9; transition: opacity .2s, background .2s;
 }
-#player:hover { opacity: 1; background: rgba(5, 10, 40, .5); }
+#player:hover { opacity: 1; background: rgba(5, 10, 40, .75); }
 #player .pl-info { display: flex; flex-direction: column; min-width: 0; margin: 0 6px 0 8px; line-height: 1.05; }
 #player .pl-title, #player .pl-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* "..." if too long */
 #player .pl-title { font: 700 italic 17px var(--font-ui); }
@@ -331,7 +335,7 @@ body.vname-canvas .vname span { display: none; }
 .tabs .kc::before, .tabs .kc::after { color: var(--pink); -webkit-text-stroke: 0; font-size: 50px; }
 .tabs .kc.prev::before { content: "‹"; margin-right: 4px; }
 .tabs .kc.next::after { content: "›"; margin-left: 4px; }
-.tabs .tname { text-align: center; font: 700 italic 30px var(--font-ui); min-width: 220px; text-shadow: 0 2px 0 var(--navy), 0 0 12px var(--navy); }
+.tabs .tname { text-align: center; font: 700 italic 30px var(--font-ui); min-width: 220px; padding: 0 14px; background: var(--panel); }
 .tabs .dots { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
 .tabs .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--white); opacity: .9; }
 .tabs .dots i.on { box-shadow: 0 0 0 3px var(--navy), 0 0 0 5px var(--white); }
@@ -356,11 +360,13 @@ body.vname-canvas .vname span { display: none; }
 .row.sel::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: var(--red); }
 
 /* 6a. ITEM LIST (Skills) ----------------------------------------------- */
+/* Same dark bars as ABOUT, so the rows read over the bright water. */
 .ilist { position: absolute; left: 560px; top: 210px; width: 680px; }
 .ilist .row {
-  display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 14px 0 20px;
-  font: 600 32px var(--font-ui); color: var(--cyan-hi);
+  display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 14px 0 20px; margin-bottom: 6px;
+  font: 600 32px var(--font-ui); color: var(--cyan-hi); background: var(--panel);
 }
+.ilist .row.sel { background: var(--white); }   /* beats the dark bar above (more specific) */
 .ilist .ico {
   width: 46px; height: 22px; flex: none;
   background: linear-gradient(90deg, var(--white) 0 45%, var(--cyan) 45%);
@@ -375,6 +381,7 @@ body.vname-canvas .vname span { display: none; }
 .desc {
   position: absolute; left: 600px; top: 640px; width: 560px;
   font: 500 32px/1.15 var(--font-ui); color: var(--cyan-hi); display: flex; gap: 16px;
+  padding: 16px 22px 18px; background: var(--panel); border-left: 6px solid var(--cyan);   /* like ABOUT's bio */
 }
 .desc .info {
   flex: none; height: 22px; margin-top: 8px; padding: 0 10px; border-radius: 11px;
@@ -385,13 +392,16 @@ body.vname-canvas .vname span { display: none; }
 .meter i.on { opacity: 1; background: var(--yellow); }
 
 /* 6b. QUEST TABLE (Projects, Quests) ----------------------------------- */
+/* The table crosses his white shirt, so the header and every row get
+   ABOUT's dark bar (the selected row is the white one). */
 .qtable { position: absolute; left: 190px; top: 240px; width: 1040px; }
 .qtable .head, .qtable .row {
   display: grid; grid-template-columns: 70px 1fr 140px 210px; align-items: center; gap: 12px;
-  padding: 0 14px;
+  padding: 0 14px; margin-bottom: 6px; background: var(--panel);
 }
-.qtable .head { font: 600 italic 20px var(--font-ui); color: var(--cyan); opacity: .8; height: 32px; }
+.qtable .head { font: 600 italic 20px var(--font-ui); color: var(--cyan); height: 32px; }
 .qtable .row { height: 50px; font: 500 30px var(--font-ui); color: #e8f7ff; }
+.qtable .row.sel { background: var(--white); }   /* beats the dark bar above (more specific) */
 .qtable .no { font: 300 italic 38px var(--font-ui); }
 .qtable .when { text-align: center; }
 .chip {
@@ -399,7 +409,11 @@ body.vname-canvas .vname span { display: none; }
   background: var(--cyan); color: var(--navy); font: 800 italic 24px/1.15 var(--font-ui); padding: 0 10px;
 }
 .chip.done { background: var(--white); }
-.task { position: absolute; left: 260px; top: 590px; width: 820px; }
+/* Details: moved off his face onto the open water, on a panel like ABOUT's bio. */
+.task {
+  position: absolute; left: 640px; top: 560px; width: 800px;
+  padding: 14px 24px 18px; background: var(--panel); border-left: 6px solid var(--cyan);
+}
 .task h3 { font: 500 italic 44px var(--font-ui); color: var(--cyan-hi); }
 .task p { font: 500 28px/1.25 var(--font-ui); margin: 6px 0 0 24px; }
 .task p::before { content: "● "; font-size: 18px; vertical-align: middle; }
@@ -431,7 +445,10 @@ body.vname-canvas .vname span { display: none; }
 .party .stat { width: 100px; font: 300 italic 44px var(--font-ui); color: var(--yellow); border-bottom: 3px solid var(--yellow); margin-right: 18px; }
 .party .stat.b { color: var(--cyan); border-color: var(--cyan); }
 .party .stat small { font-size: 14px; margin-right: 2px; }
-.party-detail { position: absolute; left: 960px; top: 250px; width: 520px; }
+.party-detail {
+  position: absolute; left: 960px; top: 250px; width: 560px;
+  padding: 20px 26px 22px; background: var(--panel); border-left: 6px solid var(--cyan);   /* like ABOUT's bio */
+}
 .party-detail h3 { font: 900 italic 64px/1 var(--font-ui); color: var(--white); text-shadow: 4px 4px 0 var(--navy); }
 .party-detail h4 { font: 600 italic 32px var(--font-ui); color: var(--cyan-hi); margin: 8px 0 16px; }
 .party-detail p { font: 500 30px/1.25 var(--font-ui); }
@@ -442,7 +459,7 @@ body.vname-canvas .vname span { display: none; }
 .plist { position: absolute; left: 30px; top: 190px; width: 620px; }
 .plist .row {
   display: flex; align-items: baseline; gap: 14px; height: 58px; padding: 0 12px; margin-bottom: 6px;
-  color: var(--white); background: rgba(10, 20, 92, .82);
+  color: var(--white); background: var(--panel);
 }
 .plist .tag {
   width: 120px; text-align: center; font: 800 italic 32px/1.2 var(--font-ui); color: var(--cyan);
@@ -465,7 +482,7 @@ body.vname-canvas .vname span { display: none; }
 .bio {
   position: absolute; left: 900px; top: 470px; width: 600px; z-index: 2;
   padding: 18px 24px 20px; font: 500 28px/1.25 var(--font-ui);
-  background: rgba(10, 20, 92, .82); border-left: 6px solid var(--cyan);
+  background: var(--panel); border-left: 6px solid var(--cyan);
 }
 .bio b { display: block; font: 700 italic 34px var(--font-ui); color: var(--cyan-hi); margin-bottom: 6px; }
 
@@ -499,7 +516,7 @@ body.vname-canvas .vname span { display: none; }
 .cal-blob { position: absolute; left: 1130px; top: -60px; width: 780px; height: 780px; border-radius: 50%; background: var(--white); }
 .cal-head { position: absolute; left: 30px; top: 10px; }
 .cal-head h2 { font: 900 italic 80px/1 var(--font-ui); text-shadow: 4px 4px 0 var(--navy); }
-.cal-year { position: absolute; left: 250px; top: 112px; font: 800 italic 26px var(--font-ui); letter-spacing: 8px; }
+.cal-year { position: absolute; left: 250px; top: 112px; font: 800 italic 26px var(--font-ui); letter-spacing: 8px; padding: 0 6px 0 14px; background: var(--panel); }
 .cal-month {
   position: absolute; left: 420px; top: 40px; font: 400 260px/1 var(--font-display);
   color: var(--navy); transform: skewX(-8deg);
@@ -507,7 +524,11 @@ body.vname-canvas .vname span { display: none; }
 .cal-side { position: absolute; top: 120px; font: 400 150px/1 var(--font-display); color: var(--navy); transform: skewX(-8deg); cursor: pointer; }
 .cal-side.prev { left: 40px; } .cal-side.next { left: 730px; }
 .cal-side kbd { font: 900 italic 60px var(--font-ui); color: var(--white); -webkit-text-stroke: 3px var(--navy); paint-order: stroke fill; vertical-align: middle; }
-.cal-grid { position: absolute; left: 70px; top: 300px; display: grid; grid-template-columns: repeat(7, 92px); row-gap: 8px; }
+/* The grid sits over his white shirt, so it gets ABOUT's dark panel. */
+.cal-grid {
+  position: absolute; left: 70px; top: 300px; display: grid; grid-template-columns: repeat(7, 92px); row-gap: 8px;
+  padding: 12px 14px 14px; background: var(--panel);
+}
 .cal-grid .wd { font: 800 italic 26px var(--font-ui); text-align: center; }
 .cal-grid .d {
   position: relative; height: 70px; display: grid; place-items: center; cursor: pointer;
