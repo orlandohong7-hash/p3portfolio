@@ -63,7 +63,7 @@ const CONTENT = {
     about: {
       title: "ABOUT",
       tagline: "BUILD SOMETHING GREAT",
-      bio: "Write a short intro here: who you are, what you make, and what you're looking for. Two or three sentences reads best on this screen.",
+      bio: "Hi, I'm Orlando, a Computer Engineering Student at Illinois Tech. I love all things computer, as well as video games, lifting, and chatting it up with my friends! I'm currently an Electrical Engineer for Ameren, but eventually, I want to get into chip design.",
       roles: [
         { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks." },
         { tag: "Design",  level: 42, name: "UI Designer",         text: "Interfaces with motion and personality." },
