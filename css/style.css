@@ -526,7 +526,7 @@ body.vname-canvas .vname span { display: none; }
      .gv-photo   the picture (or the "No photo yet" card)
      .gv-pane    frosted glass: backdrop-filter BLURS whatever is behind it,
                  so you get a teasing, smeared peek at the photo
-     .gv-shards  added by glass.js when it breaks (the flying pieces)
+     .gv-shards  a <canvas> added by glass.js when it breaks (the flying pieces)
      .gv-count   "1 / 2" at the top middle, .gv-arrow ‹ › on the sides
    Tune the size with .glass-view width and .gv-frame height (keep ~3:2). */
 .glass-view {
@@ -558,9 +558,8 @@ body.vname-canvas .vname span { display: none; }
 .gv-missing b { font: 900 italic 48px/1 var(--font-ui); color: var(--white); }
 .gv-missing code { font: 600 18px monospace; color: var(--yellow); background: rgba(0, 0, 0, .35); padding: 3px 10px; }
 
-/* The frosted glass is painted from 3 layers, shared by the pane and every
-   flying shard (so at the moment it breaks, the shards look exactly like
-   the pane did):
+/* The frosted glass is painted from 3 layers (glass.js paints the same look
+   onto the flying shards, so they match the pane at the moment it breaks):
      --glare  two diagonal light streaks
      --grain  fine frosty noise (an SVG "turbulence" texture, tiled)
      --tint   the milky white-blue body of the glass                        */
@@ -588,44 +587,11 @@ body.vname-canvas .vname span { display: none; }
 .gv-prompt small { font: 700 italic 22px var(--font-ui); }
 @keyframes gvPulse { 50% { transform: scale(1.08) rotate(-2deg); } }
 
-/* --- The smash (made by glass.js) ------------------------------------ */
-/* The layer holding the shards keeps the photo blurred for an instant,
-   then the blur fades out: the photo "snaps into focus". */
-.gv-shards {
-  position: absolute; inset: 0; pointer-events: none; z-index: 2;
-  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
-  animation: gvFocus .38s ease-out forwards;
-}
-@keyframes gvFocus { to { -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); } }
-.gv-shards i { position: absolute; display: block; }
-/* One shard: the frost, lined up with where it sat in the pane
-   (glass.js sets --bw/--bh = pane size, --bx/--by = shift). */
-.gv-shard {
-  background: var(--glare), var(--grain), var(--tint);
-  background-size: var(--bw) var(--bh), 160px 160px, var(--bw) var(--bh);
-  background-position: var(--bx) var(--by);
-  backface-visibility: visible;
-}
-.gv-shards .gv-edge  { inset: 0; background: linear-gradient(135deg, #fff, #c9f5ff 55%, #fff); }   /* bright cut edge */
-.gv-shards .gv-glint { inset: 0; opacity: 0; background: linear-gradient(120deg, rgba(255,255,255,.5), #fff 50%, rgba(190,240,255,.7)); }
-.gv-shards .gv-dust {
-  margin: -3px; background: #fff;
-  clip-path: polygon(50% 0, 100% 80%, 0 100%);
-}
-/* White flash at the impact. */
-.gv-shards .gv-flash {
-  width: 24px; height: 24px; margin: -12px; border-radius: 50%; z-index: 3;
-  background: radial-gradient(circle, #fff 0 28%, rgba(210,248,255,.75) 45%, transparent 70%);
-  animation: gvFlash .32s ease-out forwards;
-}
-@keyframes gvFlash { from { transform: scale(1); opacity: 1; } to { transform: scale(22); opacity: 0; } }
-/* Shockwave: a thin ring racing outward (its size grows, so the line stays thin). */
-.gv-shards .gv-ring {
-  width: 10px; height: 10px; margin: -5px; border-radius: 50%; z-index: 3;
-  border: 2px solid rgba(255,255,255,.95); box-shadow: 0 0 14px rgba(190,240,255,.9), inset 0 0 14px rgba(190,240,255,.6);
-  animation: gvRing .5s cubic-bezier(.15,.7,.3,1) forwards;
-}
-@keyframes gvRing { to { width: 700px; height: 700px; margin: -350px; opacity: 0; } }
+/* --- The smash ---------------------------------------------------------
+   glass.js draws every shard, the flash, the shockwave and the dust onto
+   ONE <canvas> (class gv-shards), which it places and sizes itself: it
+   reaches well past the frame so pieces can fly out across the screen. */
+.gv-shards { position: absolute; pointer-events: none; z-index: 2; }
 
 /* "1 / 2" at the top middle, sitting on the frame's top edge. */
 .gv-count {
