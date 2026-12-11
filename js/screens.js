@@ -77,7 +77,7 @@ const Screens = {
         ${bigTitle(S.about.title)}
         <div class="plist">${rows}</div>
         ${aboutPhotos(st.idx).length ? glassViewHTML(st) : ""}
-        <div class="bio si" style="--i:6"><b>${esc(r.name)}</b>${esc(r.text)}<br><br>${esc(S.about.bio)}</div>
+        <div class="bio si" style="--i:6"><b>${esc(r.name)}</b>${esc(r.text)}<hr class="bio-split">${esc(S.about.bio)}</div>
         <div class="tagline si" style="--i:8">${esc(S.about.tagline)}</div>`;
     },
 
@@ -110,8 +110,8 @@ const Screens = {
         st.broken[aboutKey(st)] = true;
         const r = pane.getBoundingClientRect();
         Background.burst(ev ? ev.clientX : r.left + x, ev ? ev.clientY : r.top + y, 30);
-        Sound.sfx.crack();
-        setTimeout(Sound.sfx.shatter, 90);   // the burst lands right after the crack
+        Sound.sfx.crack();                   // the hit...
+        Sound.sfx.shatter();                 // ...and the burst, together: no delay
         pane.closest(".glass-view").classList.add("broken");   // caption appears (CSS)
         Glass.smash(pane, x, y);
         App.updateHelp();
