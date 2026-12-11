@@ -605,13 +605,24 @@ body.vname-canvas .vname span { display: none; }
 .gv-arrow {
   position: absolute; top: 50%; z-index: 4; width: 52px; height: 78px;
   display: grid; place-items: center; cursor: pointer;
-  background: var(--navy); border: 3px solid var(--white); color: var(--pink);
+  background: none; border: 0; color: var(--pink);
   font: 900 64px/1 var(--font-ui); padding: 0 0 8px;
-  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);   /* slanted, like the tabs */
+}
+/* The slanted box is a layer BEHIND the arrow, tilted with skewX.
+   (It used to be cut out with clip-path, but clip-path slices off whatever
+   falls outside the shape, so the white border vanished on the two slanted
+   sides and the corners got chopped. A skewed box keeps its whole border.
+   The arrow itself isn't skewed, so it stays upright.)
+   z-index: -1 puts it under the arrow but still inside the button. */
+.gv-arrow::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--navy); border: 3px solid var(--white);
+  transform: skewX(-10deg);   /* slanted, like the tabs */
 }
 .gv-arrow.prev { left: -30px; transform: translateY(-50%); animation: nudgeL 1.6s ease-in-out infinite; }
 .gv-arrow.next { right: -30px; transform: translateY(-50%); animation: nudgeR 1.6s ease-in-out infinite; }
-.gv-arrow:hover { background: var(--white); color: var(--red); }
+.gv-arrow:hover { color: var(--red); }
+.gv-arrow:hover::before { background: var(--white); }
 @keyframes nudgeL { 50% { transform: translate(-6px, -50%); } }
 @keyframes nudgeR { 50% { transform: translate(6px, -50%); } }
 
