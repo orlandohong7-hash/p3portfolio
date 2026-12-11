@@ -66,11 +66,15 @@ body.has-video #bgvideo, body.has-video #bgfill { display: block; }
   object-fit: cover; filter: blur(28px) brightness(.85); transform: scale(1.08);
 }
 body.intro-playing #bgintro, body.intro-playing #bgintrofill { display: block; }
+/* nameStrip.js's canvas: the video picture with the name drawn in, laid
+   exactly over the sharp video (it copies the video's position). */
+#bgcanvas { position: fixed; display: none; }
+body.vname-canvas #bgcanvas { display: block; }   /* (as specific as the on-title rule below, which wins) */
 /* Title screen: keep him OFF screen so the drop-in is a surprise. The video
    layers hide and the code-drawn water (background.js) shows instead. */
 /* The music player appears with the menu, not on the title. */
 body.on-title #player { display: none; }
-body.on-title #bgvideo, body.on-title #bgfill,
+body.on-title #bgvideo, body.on-title #bgfill, body.on-title #bgcanvas,
 body.on-title #bgintro, body.on-title #bgintrofill { display: none; }
 /* The video already has the character, so hide the drawn one and the faded copies. */
 body.has-video #portrait, body.has-video .ghost-art, body.has-video .about-art { display: none; }
@@ -134,11 +138,11 @@ body.has-video #portrait, body.has-video .ghost-art, body.has-video .about-art {
 }
 #vname1 { left: -150px; color: #8c93a3; }   /* grey echo behind */
 #vname2 { left: 6px; color: var(--ink); animation-duration: 28s; }
-/* With a background video, nameStrip.js draws the text on a canvas instead,
-   clipped so the character in the video covers it. Hide the CSS version. */
+/* With a background video, nameStrip.js draws the text into the video
+   picture instead (#bgcanvas), clipped so the character covers it. Hide
+   the CSS version. */
 body.vname-canvas .vname { background: none; clip-path: none; }
 body.vname-canvas .vname span { display: none; }
-.vname canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* Portrait (your photo with a duotone filter, or the SVG illustration). */
 #portrait {

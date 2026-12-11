@@ -17,7 +17,16 @@
         around the outline, so there's no white halo, then add a soft edge.
      5. That's the mask. Each animation frame we draw the scrolling text and
         keep only the parts inside the mask ("destination-in" compositing).
-   The video underneath shows everywhere else, so he appears in front.
+
+   KEEPING THE TEXT IN SYNC WITH THE VIDEO: reading a video frame's pixels
+   is slow (15–20 ms on a laptop's built-in graphics), and the <video> on
+   screen doesn't wait for us. If the text were drawn on top of the live
+   <video>, it would often appear one screen refresh AFTER the frame it was
+   cut from: moving hair would leave white slivers and the text would slip
+   over the edge of his face. So we draw the video ourselves too: each new
+   frame is copied into `still`, the mask is cut from that same copy, and
+   the on-screen canvas (#bgcanvas, covering the <video>) shows that copy
+   with the text on top. Picture and text can never disagree.
    (Only runs when a background video is set; otherwise the CSS version in
    style.css is used.)
    ===================================================================== */
@@ -29,19 +38,24 @@
   const WALL = 200;             // a pixel is "wall" if any colour channel is below this
   const FRINGE = 140;           // light edge pixels (all channels above this) get covered by text
   const POCKET_MAX = 800;       // white pockets smaller than this (video px)...
-  const POCKET_BLUE = 0.85;     // ...whose surroundings are at least 85% hair-blue get text too
+  const POCKET_BLUE = 0.85;     // ...whose surroundings are at least 85% blue...
+  const POCKET_HAIR = 0.3;      // ...and at least 30% saturated HAIR blue get text too
   const video = document.getElementById("bgvideo");
-  const strip = document.querySelector(".vname");
   document.body.classList.add("vname-canvas");
 
-  // The visible canvas, inside the .vname box (so it scales with the stage).
-  const view = document.createElement("canvas");
-  strip.appendChild(view);
-  const vctx = view.getContext("2d");
-
-  // Off-screen helpers, all sized to the strip at VIDEO resolution.
+  // The visible canvas: the video picture plus the text, placed exactly over
+  // the <video> elements (which keep playing underneath, hidden by it).
   const make = () => document.createElement("canvas");
-  const probe = make(), mask = make(), textLayer = make();
+  const screen = make();
+  screen.id = "bgcanvas";
+  screen.setAttribute("aria-hidden", "true");
+  document.getElementById("bgintro").after(screen);
+  const sctx = screen.getContext("2d");
+
+  // Off-screen helpers. `still` holds the video frame being shown (full size);
+  // the others are sized to the strip at VIDEO resolution.
+  const still = make(), probe = make(), mask = make(), textLayer = make();
+  const stctx = still.getContext("2d");
   const pctx = probe.getContext("2d", { willReadFrequently: true });
   const mctx = mask.getContext("2d"), tctx = textLayer.getContext("2d");
   let mw = 0, mh = 0, k = 1, maskData, minc, wall, grown, filled, queue, label;
@@ -50,7 +64,9 @@
     k = video.videoWidth / 1600;                 // stage px → video px (1.2 for a 1080p video)
     mw = Math.round(W * k);
     mh = Math.round(H * k);
+    [screen, still].forEach((c) => { c.width = video.videoWidth; c.height = video.videoHeight; });
     [probe, mask, textLayer].forEach((c) => { c.width = mw; c.height = mh; });
+    resizeView();
     maskData = mctx.createImageData(mw, mh);
     minc = new Uint8Array(mw * mh);   // darkest colour channel of each pixel
     // Typed arrays: fast, fixed-size number arrays — one entry per pixel.
@@ -61,19 +77,19 @@
     label = new Int32Array(mw * mh);
   }
 
+  // Sit exactly where fitStage() (app.js) put the video: the stage's rectangle.
   function resizeView() {
-    const s = parseFloat(getComputedStyle(document.getElementById("stage")).getPropertyValue("--s")) || 1;
-    const scale = s * (window.devicePixelRatio || 1);
-    view.width = Math.round(W * scale);
-    view.height = Math.round(H * scale);
+    const { left, top, width, height } = video.style;
+    Object.assign(screen.style, { left, top, width, height });
   }
+
+  // The strip sits at the window's left edge, which may be part-way into
+  // the stage when it's zoomed to fill the screen (stageCrop, from app.js).
+  const stripX = () => Math.round(((window.stageCrop && window.stageCrop.x) || 0) * k);
 
   /* ---------- the mask (runs once per VIDEO frame) ------------------ */
   function buildMask() {
-    // The strip sits at the window's left edge, which may be part-way into
-    // the stage when it's zoomed to fill the screen (stageCrop, from app.js).
-    const sx = Math.round(((window.stageCrop && window.stageCrop.x) || 0) * k);
-    pctx.drawImage(current(), sx, 0, mw, mh, 0, 0, mw, mh);
+    pctx.drawImage(still, stripX(), 0, mw, mh, 0, 0, mw, mh);   // the frame on screen, not the live video
     let px;
     try { px = pctx.getImageData(0, 0, mw, mh).data; }
     catch { return false; }   // e.g. opened as file:// — browsers block reading pixels then
@@ -121,16 +137,24 @@
     //     surrounded mostly by hair BLUE. White areas inside his face/shirt
     //     are big, or bordered by dark outlines, lashes and grey shading, so
     //     they stay in front.
+    //     Careful: his skin is shaded pale CYAN, which also counts as "blue",
+    //     so white spots on his face (like the whites of his eye) would pass
+    //     that test. Real hair is SATURATED blue (almost no red in it), so a
+    //     pocket also needs some of that around it. And a pocket touching the
+    //     strip's right edge may be his face cut off by the edge: we can't
+    //     see what really surrounds it, so it stays in front to be safe.
     const blueish = (f) => px[f * 4 + 2] >= 120 && px[f * 4 + 2] - px[f * 4] >= 60;   // blue ≫ red
+    const hairBlue = (f) => px[f * 4 + 2] >= 120 && px[f * 4] < 90;                    // blue, almost no red
     label.fill(-1);
     for (let s0 = 0, id = 0; s0 < n; s0++) {
       if (filled[s0] || grown[s0] || label[s0] >= 0) continue;
       // Collect one region (another breadth-first search), and look 3 px
       // beyond each of its edges to see what colour surrounds it.
-      let h = 0, t = 0, ring = 0, blue = 0;
+      let h = 0, t = 0, ring = 0, blue = 0, hair = 0, atEdge = false;
       queue[t++] = s0; label[s0] = id;
       while (h < t) {
         const p = queue[h++], x = p % mw, y = (p - x) / mw;
+        if (x === mw - 1) atEdge = true;
         for (let d = 0; d < 4; d++) {
           const dx = d === 0 ? 1 : d === 1 ? -1 : 0, dy = d === 2 ? 1 : d === 3 ? -1 : 0;
           const nx = x + dx, ny = y + dy;
@@ -140,10 +164,10 @@
           const fx = x + 3 * dx, fy = y + 3 * dy;              // past the 1 px safety border
           if (fx < 0 || fy < 0 || fx >= mw || fy >= mh) continue;
           const f = fy * mw + fx;
-          if (minc[f] < WALL) { ring++; if (blueish(f)) blue++; }
+          if (minc[f] < WALL) { ring++; if (blueish(f)) blue++; if (hairBlue(f)) hair++; }
         }
       }
-      if (t <= POCKET_MAX && ring > 0 && blue / ring >= POCKET_BLUE) {
+      if (!atEdge && t <= POCKET_MAX && ring > 0 && blue / ring >= POCKET_BLUE && hair / ring >= POCKET_HAIR) {
         for (let i = 0; i < t; i++) filled[queue[i]] = 1;      // it's a hair gap: let the text through
       }
       id++;
@@ -220,35 +244,62 @@
     tctx.restore();
   }
 
-  let haveMask = false, needMask = true;
   const menuActive = () => document.getElementById("menu").classList.contains("active");
+  const onTitle = () => document.body.classList.contains("on-title");
 
-  // Rebuild the mask only when the video shows a NEW frame (30 per second),
+  // Copy a new picture only when the video shows a NEW frame (30 per second),
   // not on every screen refresh (60+ per second). requestVideoFrameCallback
-  // tells us exactly when that happens; older browsers fall back to every frame.
-  // While the drop-in intro plays it sits on top of the loop, so the mask
-  // must be cut from the intro's frames instead.
+  // tells us exactly when that happens; older browsers copy every frame.
+  // While the drop-in intro plays it sits on top of the loop, so we show
+  // (and cut the mask from) the intro's frames instead.
   const intro = document.getElementById("bgintro");
   const current = () => (document.body.classList.contains("intro-playing") ? intro : video);
-  if ("requestVideoFrameCallback" in video) {
-    needMask = false;
+  const hasVFC = "requestVideoFrameCallback" in video;
+  let newFrame = true, stillId = 0, maskId = -1, stopped = false;
+  if (hasVFC) {
     for (const v of [video, intro]) {
-      const onVideoFrame = () => { if (v === current()) needMask = true; v.requestVideoFrameCallback(onVideoFrame); };
+      const onVideoFrame = () => { if (v === current()) newFrame = true; v.requestVideoFrameCallback(onVideoFrame); };
       v.requestVideoFrameCallback(onVideoFrame);
     }
   }
 
+  // Can't read the video's pixels (e.g. opened as file://)? Hand back to
+  // the plain <video> and the CSS version of the name.
+  function giveUp() {
+    stopped = true;
+    screen.remove();
+    document.body.classList.remove("vname-canvas");
+  }
+
   function frame(ms) {
+    if (stopped) return;
     requestAnimationFrame(frame);
-    if (!mw || !menuActive()) { lastMs = ms; return; }
-
-    if (needMask || !haveMask) {
-      haveMask = buildMask() || haveMask;
-      if ("requestVideoFrameCallback" in video) needMask = false;
+    if (!mw || onTitle()) {                          // hidden on the title screen
+      lastMs = ms;
+      newFrame = true;
+      // Forget the old picture, so it can't flash up when the intro starts.
+      if (stillId) { stillId = 0; maskId = -1; sctx.clearRect(0, 0, screen.width, screen.height); }
+      return;
     }
-    if (!haveMask) return;
 
-    // Draw the text in stage px, then cut it to the mask.
+    // 1. A new video frame? Keep a copy: this copy is what gets shown.
+    const v = current();
+    if ((newFrame || !hasVFC) && v.readyState >= 2) {
+      stctx.drawImage(v, 0, 0, still.width, still.height);
+      stillId++;
+      newFrame = false;
+    }
+    if (!stillId) return;                            // nothing to show yet: the <video> shows through
+    sctx.drawImage(still, 0, 0);
+
+    if (!menuActive()) { lastMs = ms; return; }      // other screens: just the picture, no name
+    // 2. Cut the mask from that same copy (once per copy).
+    if (maskId !== stillId) {
+      if (!buildMask()) return giveUp();
+      maskId = stillId;
+    }
+
+    // 3. Draw the text in stage px, then cut it to the mask.
     tctx.globalCompositeOperation = "source-over";
     tctx.setTransform(1, 0, 0, 1, 0, 0);
     tctx.clearRect(0, 0, mw, mh);
@@ -262,8 +313,8 @@
     tctx.globalCompositeOperation = "destination-in";   // keep text only where the mask is opaque
     tctx.drawImage(mask, 0, 0);
 
-    vctx.clearRect(0, 0, view.width, view.height);
-    vctx.drawImage(textLayer, 0, 0, view.width, view.height);
+    // 4. Put the text on the picture, over the strip (both in video px).
+    sctx.drawImage(textLayer, stripX(), 0);
   }
 
   addEventListener("resize", resizeView);
