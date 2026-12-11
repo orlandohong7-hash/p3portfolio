@@ -7,6 +7,7 @@
 
    What the clip sounded like (measured from its audio track):
      • cursor move  : very short, bright blip (energy around 1.4 kHz), ~60 ms
+                      (we now default to a lower "pop": see CURSOR_STYLE)
      • confirm      : brighter, rising, with an airy "whoosh"
      • background   : a laid-back groove, ~95 BPM, minor key, muffled/underwater
    The game's actual music and SFX are copyrighted, so everything here is
@@ -122,15 +123,47 @@ const Sound = (() => {
     }
   }
 
-  /* ---------- the sound effects the UI calls ----------------------- */
-  const sfx = {
-    // Moving the cursor: bright square-ish blip + a tiny click on top.
-    cursor() {
-      if (!ctx) return;
-      const d = 1 + (Math.random() - 0.5) * 0.04;   // tiny random detune so repeats don't sound robotic
+  /* ---------- the hover / cursor sound ---------------------------- */
+  // Pick one by changing CURSOR_STYLE, save, refresh, and hover the menu.
+  // `d` is a tiny random detune (±2%) so repeats don't sound robotic.
+  // Tuning: lower f0/f1 = lower pitch, bigger dur = longer, vol = loudness.
+  const CURSOR_STYLE = "pop";
+  const cursorStyles = {
+    // A round, soft "pop", like a water drop. Two notes an octave apart
+    // falling together give it body; the short muffled tick is the "click".
+    pop(d) {
+      tone({ type: "sine", f0: 660 * d, f1: 440 * d, dur: 0.08, vol: 0.32 });
+      tone({ type: "triangle", f0: 330 * d, f1: 250 * d, dur: 0.06, vol: 0.14 });
+      noise({ type: "lowpass", f0: 2500, dur: 0.015, vol: 0.05 });
+    },
+    // A dry wooden "tock", like tapping a desk. Short with no slide; the
+    // quiet note at double the pitch is what makes it sound like wood.
+    tock(d) {
+      tone({ type: "triangle", f0: 520 * d, f1: 480 * d, dur: 0.05, vol: 0.3 });
+      tone({ type: "sine", f0: 1040 * d, dur: 0.02, vol: 0.06 });
+      noise({ type: "bandpass", f0: 1800, q: 2, dur: 0.02, vol: 0.08 });
+    },
+    // A low bubble "bloop" that slides UP, with a touch of reverb.
+    // Fits the underwater theme.
+    bloop(d) {
+      tone({ type: "sine", f0: 300 * d, f1: 520 * d, dur: 0.07, vol: 0.3, send: 0.15 });
+      tone({ type: "sine", f0: 600 * d, f1: 1040 * d, dur: 0.04, vol: 0.06 });
+    },
+    // The original: a bright 1.4 kHz blip + shimmer + hiss.
+    bright(d) {
       tone({ type: "triangle", f0: 1400 * d, f1: 1150 * d, dur: 0.07, vol: 0.28 });
       tone({ type: "sine", f0: 2800 * d, f1: 2300 * d, dur: 0.04, vol: 0.08 });
       noise({ type: "highpass", f0: 6000, dur: 0.02, vol: 0.06 });
+    },
+  };
+
+  /* ---------- the sound effects the UI calls ----------------------- */
+  const sfx = {
+    // Moving the cursor / hovering: plays the style chosen above.
+    cursor(style = CURSOR_STYLE) {
+      if (!ctx) return;
+      const d = 1 + (Math.random() - 0.5) * 0.04;
+      cursorStyles[style](d);
     },
     // Confirming: a quick rising arpeggio + airy whoosh.
     confirm() {
