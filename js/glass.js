@@ -298,8 +298,16 @@ const Glass = (() => {
       const start = performance.now();
       draw(0);   // first frame right now: no blank gap after the click
       const tick = (now) => {
-        if (cv.isConnected && draw((now - start) / 1000)) requestAnimationFrame(tick);
-        else { cv.remove(); done(); }
+        // "now" is when this screen frame STARTED, which can be a few ms
+        // before the click, so the time could come out slightly negative
+        // (and a negative ring size is an error). Math.max keeps it at 0+.
+        const t = Math.max(0, (now - start) / 1000);
+        let more = false;
+        try { more = cv.isConnected && draw(t); }
+        finally {   // even if drawing ever fails, never leave a frozen canvas behind
+          if (more) requestAnimationFrame(tick);
+          else { cv.remove(); done(); }
+        }
       };
       requestAnimationFrame(tick);
     });
