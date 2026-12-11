@@ -18,7 +18,7 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
 - `js/player.js`: music player (playlist, Fisher–Yates shuffle, volume drop-down).
 - `js/audio.js`: Web Audio (`Sound`): synthesized SFX, song routing (`Song`), fallback synth music.
 - `js/background.js`: WebGL water (title screen) + floating shards, `burst()`.
-- `js/glass.js`: ABOUT's breakable photo glass (`Glass.crack/shatter`): crack web → clip-path shards.
+- `js/glass.js`: ABOUT's breakable photo glass (`Glass.smash` = crack, then shatter): crack web → clip-path shards.
   Photos live in `assets/about/`, listed per role in `content.js` (`photos: [{src, caption}]`).
 - `css/style.css`: everything visual; tokens in `:root` (`--panel` = shared navy text panel).
 - `LEARN.md`: the user's learning guide and challenges. `serve.py`: range-capable dev server.

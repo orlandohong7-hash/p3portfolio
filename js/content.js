@@ -61,9 +61,10 @@ const CONTENT = {
   screens: {
     // ABOUT uses the "roles list" layout: each role you play, with a level.
     //
-    // PHOTOS: each role can have `photos`. Pick a role and press Enter (or
-    // click it): a pane of frosted glass appears. Hit it twice to shatter it
-    // and see the photo. Enter again = next photo, Esc = close.
+    // PHOTOS: each role can have `photos`. The selected role's photo sits
+    // behind frosted glass in the middle of the screen: click the glass (or
+    // press Enter) to smash it. ‹ › arrows or ← → switch between photos.
+    // Smashed photos stay revealed until you leave the page.
     //   • Put the image files in assets/about/ (jpg, png or webp).
     //   • The frame is landscape (3:2), so wide photos fit best; others get
     //     cropped around the middle.

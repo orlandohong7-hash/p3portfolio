@@ -1,8 +1,9 @@
 /* =====================================================================
    glass.js — the breakable glass pane on the ABOUT screen
    ---------------------------------------------------------------------
-   Glass.crack(pane, x, y)  → draws cracks spreading from (x, y)
-   Glass.shatter(pane)      → breaks the pane into flying shards
+   Glass.smash(pane, x, y)  → one hit: a flash of cracks, then it shatters
+   Glass.crack(pane, x, y)  → (the first half) cracks spreading from (x, y)
+   Glass.shatter(pane)      → (the second half) flying shards
    (x, y) are pixels inside the pane, where it was hit.
 
    HOW THE SHARDS ARE MADE
@@ -23,6 +24,7 @@ const Glass = (() => {
   const RINGS = [0.1, 0.3, 0.6];  // ring distances, as a share of the pane's size
   const FLY = 650;                // how far the shards fly (px)
   const GRAVITY = 420;            // how far they drop while flying (px)
+  const CRACK_TIME = 120;         // ms the cracks show before it bursts (smash)
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -124,5 +126,11 @@ const Glass = (() => {
     return Promise.all(flights).catch(() => {}).then(() => box.remove());
   }
 
-  return { crack, shatter };
+  // One click = crack, and a split second later, shatter along those cracks.
+  function smash(pane, x, y) {
+    crack(pane, x, y);
+    return new Promise((done) => setTimeout(() => shatter(pane).then(done), CRACK_TIME));
+  }
+
+  return { smash, crack, shatter };
 })();

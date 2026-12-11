@@ -53,97 +53,72 @@ const S = CONTENT.screens;
 
 const Screens = {
   /* ---------------- ABOUT : roles list + breakable photo glass -------- */
-  // st.view is the photo viewer while it's open:
-  //   { role, photo, hits, busy }  role = which role it belongs to,
-  //   photo = which photo, hits = 0 (whole) / 1 (cracked) / 2 (broken).
-  // It only counts while that role is still selected, so moving to another
-  // role closes it automatically.
+  // The photo frame is always on screen and shows the SELECTED role's photos.
+  //   st.photo[role] = which photo that role is on (0, 1, ...)
+  //   st.broken["role-photo"] = true once that photo's glass is smashed,
+  //   so it stays revealed when you come back to it.
   about: {
-    init: () => ({ idx: 0, view: null }),
+    init: () => ({ idx: 0, photo: {}, broken: {}, dir: 0 }),
     count: () => S.about.roles.length,
     hint(st) {
-      const v = aboutView(st);
-      if (v) return v.hits < 2 ? "Break the glass!" : "Nice shot.";
-      return aboutPhotos(st.idx).length ? "Who am I?  ⏎ for photos" : "Who am I?";
+      if (!aboutPhotos(st.idx).length) return "Who am I?";
+      return aboutBroken(st) ? "Who am I?" : "Who am I?  Smash the glass!";
     },
     render(st) {
       const r = S.about.roles[st.idx];
-      const v = aboutView(st);
       const rows = S.about.roles.map((x, i) => `
         <div class="row si ${i === st.idx ? "sel" : ""}" data-idx="${i}" style="--i:${i}">
           <span class="tag">${esc(x.tag)}</span>
           <span class="lv"><small>Lv</small>${esc(x.level)}</span>
           <span class="nm">${esc(x.name)}</span>
         </div>`).join("");
-      const n = aboutPhotos(st.idx).length;
-      // While the viewer is open it takes the place of the bio + tagline.
-      const right = v ? glassViewHTML(r, v) : `
-        <div class="bio si" style="--i:6"><b>${esc(r.name)}</b>${esc(r.text)}<br><br>${esc(S.about.bio)}
-          ${n ? `<span class="bio-photos" data-act="ok">◆ ${n} photo${n > 1 ? "s" : ""} behind glass · ⏎ to look</span>` : ""}</div>
-        <div class="tagline si" style="--i:8">${esc(S.about.tagline)}</div>`;
       return `
         ${ghostArt("about-art")}
         ${bigTitle(S.about.title)}
         <div class="plist">${rows}</div>
-        ${right}`;
+        ${aboutPhotos(st.idx).length ? glassViewHTML(st) : ""}
+        <div class="bio si" style="--i:6"><b>${esc(r.name)}</b>${esc(r.text)}<br><br>${esc(S.about.bio)}</div>
+        <div class="tagline si" style="--i:8">${esc(S.about.tagline)}</div>`;
     },
 
     // app.js calls this FIRST for every key/click on this screen. Return
-    // true = "I handled it", false = "do the normal thing" (e.g. arrows).
+    // true = "I handled it", false = "do the normal thing" (↑ ↓, Esc...).
     // `ev` is the click event (undefined for keys), used to find WHERE the
     // glass was hit.
     handle(action, st, ev) {
-      const photos = aboutPhotos(st.idx);
-      const v = aboutView(st);
+      const n = aboutPhotos(st.idx).length;
+      if (!n) return false;
 
-      if (!v) {                                    // viewer closed
-        if (action !== "ok" || !photos.length) return false;
-        st.view = { role: st.idx, photo: 0, hits: 0, busy: false };
-        Sound.sfx.confirm();
+      // ← → or the arrow buttons: previous / next photo (wraps around).
+      const step = { left: -1, prevPhoto: -1, right: 1, nextPhoto: 1 }[action];
+      if (step) {
+        if (n < 2) return true;
+        st.photo[st.idx] = (aboutPhotoIdx(st) + step + n) % n;
+        st.dir = step;                       // which side the new photo slides in from
+        Sound.sfx.cursor();
         App.renderScreen();
         return true;
       }
-      if (action === "back") {                     // Esc closes the viewer, not the page
-        st.view = null;
-        Sound.sfx.back();
-        App.renderScreen();
-        return true;
-      }
-      if (action !== "ok" && action !== "glass") return false;
-      // A click on the role list while this role's photos are open: nothing to do.
-      if (ev && !ev.target.closest(".glass-view")) return true;
-      if (v.busy) return true;                     // shards still flying
 
-      const pane = document.querySelector(".gv-pane");
-      if (v.hits === 0) {                          // HIT 1: crack
-        v.hits = 1;
+      // A click on the glass, or Enter: smash it. (Enter on a photo that's
+      // already revealed goes to the next one instead.)
+      const byKey = action === "ok" && !ev;
+      if (action === "glass" || byKey) {
+        if (aboutBroken(st)) return byKey && n > 1 ? this.handle("nextPhoto", st) : true;
+        const pane = document.querySelector(".gv-pane");
         const [x, y] = hitPoint(pane, ev);
-        Glass.crack(pane, x, y);
-        Sound.sfx.crack();
-        App.updateHelp();
-        return true;
-      }
-      if (v.hits === 1) {                          // HIT 2: shatter
-        v.hits = 2;
-        v.busy = true;
+        st.broken[aboutKey(st)] = true;
         const r = pane.getBoundingClientRect();
-        Background.burst(ev ? ev.clientX : r.left + r.width / 2, ev ? ev.clientY : r.top + r.height / 2, 30);
-        Sound.sfx.shatter();
-        pane.closest(".glass-view").classList.add("broken");   // caption slides in (CSS)
-        Glass.shatter(pane).then(() => { v.busy = false; });
+        Background.burst(ev ? ev.clientX : r.left + x, ev ? ev.clientY : r.top + y, 30);
+        Sound.sfx.crack();
+        setTimeout(Sound.sfx.shatter, 90);   // the burst lands right after the crack
+        pane.closest(".glass-view").classList.add("broken");   // caption appears (CSS)
+        Glass.smash(pane, x, y);
         App.updateHelp();
         return true;
       }
-      // Already broken: next photo under fresh glass, or close after the last.
-      if (v.photo + 1 < photos.length) {
-        Object.assign(v, { photo: v.photo + 1, hits: 0 });
-        Sound.sfx.open();
-      } else {
-        st.view = null;
-        Sound.sfx.back();
-      }
-      App.renderScreen();
-      return true;
+      // Clicking a role row (it's already been selected by app.js): nothing more.
+      return action === "ok";
     },
   },
 
@@ -329,8 +304,9 @@ const Screens = {
 
 // ABOUT helpers --------------------------------------------------------------
 const aboutPhotos = (i) => S.about.roles[i].photos || [];
-// The open viewer, but only if it belongs to the selected role.
-const aboutView = (st) => (st.view && st.view.role === st.idx ? st.view : null);
+const aboutPhotoIdx = (st) => st.photo[st.idx] || 0;                 // which photo this role is on
+const aboutKey = (st) => `${st.idx}-${aboutPhotoIdx(st)}`;           // e.g. "0-1" = role 0, photo 1
+const aboutBroken = (st) => !!st.broken[aboutKey(st)];
 
 // Where was the glass hit, in pixels inside the pane? A click on the pane
 // itself has offsetX/offsetY (already measured inside the pane, even though
@@ -341,27 +317,32 @@ function hitPoint(pane, ev) {
   return [w * (0.35 + Math.random() * 0.3), h * (0.35 + Math.random() * 0.3)];
 }
 
-// The photo frame: the photo at the bottom, the glass pane on top of it,
-// and the caption bar underneath (hidden until the glass breaks).
+// The photo frame, bottom to top: the photo, the glass pane (left out once
+// it's been smashed), the "1/2" counter, the ‹ › arrows. Caption underneath.
 // If the image file is missing, onerror swaps in a "No photo yet" card.
-function glassViewHTML(role, v) {
-  const photos = role.photos, p = photos[v.photo];
-  const last = v.photo + 1 >= photos.length;
+function glassViewHTML(st) {
+  const role = S.about.roles[st.idx], photos = role.photos;
+  const i = aboutPhotoIdx(st), p = photos[i], broken = aboutBroken(st);
+  const from = st.dir < 0 ? "from-left" : st.dir > 0 ? "from-right" : "";
+  st.dir = 0;                                // only slide on the redraw right after ← →
+  const arrows = photos.length > 1 ? `
+        <button class="gv-arrow prev" data-act="prevPhoto" aria-label="Previous photo">‹</button>
+        <button class="gv-arrow next" data-act="nextPhoto" aria-label="Next photo">›</button>` : "";
   return `
-    <div class="glass-view" data-act="glass">
+    <div class="glass-view ${broken ? "broken" : ""} ${from}">
       <div class="gv-frame">
         <div class="gv-photo">
           <img src="${esc(p.src)}" alt="${esc(p.caption)}" onerror="this.parentNode.classList.add('missing')">
           <div class="gv-missing"><b>No photo yet</b><span>Put your picture here:</span><code>${esc(p.src)}</code></div>
         </div>
-        <div class="gv-pane">
-          <span class="gv-prompt"><b class="p1">HIT IT!</b><b class="p2">AGAIN!</b><small>click the glass or press ⏎</small></span>
-        </div>
+        ${broken ? "" : `<div class="gv-pane" data-act="glass">
+          <span class="gv-prompt"><b>SMASH IT!</b><small>click the glass</small></span>
+        </div>`}
+        <span class="gv-count">${i + 1} / ${photos.length}</span>
+        ${arrows}
       </div>
       <div class="gv-caption">
         <span class="tag">${esc(role.tag)}</span><span class="txt">${esc(p.caption)}</span>
-        <span class="gv-count">${v.photo + 1}/${photos.length}</span>
-        <span class="gv-next">⏎ ${last ? "Close" : "Next"}</span>
       </div>
     </div>`;
 }
