@@ -157,13 +157,32 @@ body.vname-canvas .vname span { display: none; }
 .ghost-art svg, .about-art svg { overflow: visible; }
 #portrait img { filter: url(#duotone); mask-image: linear-gradient(90deg, #000 70%, transparent); }
 
-.wallet {
-  position: absolute; left: calc(140px + var(--cl, 0px)); top: calc(46px + var(--ct, 0px)); min-width: 230px;
+/* Status box (top-left). In the game this box shows your money; here it
+   says what you're up to. Text comes from CONTENT.status / statusLabel.
+   max-width lets a long status wrap onto a second line instead of
+   stretching the box across the screen. */
+.status {
+  position: absolute; left: calc(140px + var(--cl, 0px)); top: calc(46px + var(--ct, 0px));
+  min-width: 260px; max-width: 420px;
   background: var(--white); color: var(--ink); border: 2px solid #222;
-  padding: 6px 18px 6px 14px;
+  padding: 0 20px 10px 0;
+  box-shadow: 6px 6px 0 var(--navy);          /* hard offset shadow = game-HUD look */
 }
-.wallet b { display: block; font: 500 italic 36px/1 var(--font-ui); }
-.wallet small { font: 700 italic 14px var(--font-ui); }
+/* The label: a slanted navy tab across the top of the box. */
+.status small {
+  display: flex; align-items: center; gap: 8px; width: max-content;
+  margin: 0 0 6px; padding: 3px 16px 3px 14px;
+  background: var(--navy); color: var(--cyan-hi);
+  font: 800 italic 16px/1.2 var(--font-ui); letter-spacing: 1.5px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);   /* cut the right end on a slant */
+}
+/* A little blinking light, like an "online" indicator. */
+.status-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--pink);
+  box-shadow: 0 0 6px var(--pink); animation: blink 1.6s ease-in-out infinite;   /* @keyframes blink is further down */
+}
+/* The status itself: big enough to read at a glance. */
+.status b { display: block; padding-left: 14px; font: 700 italic 32px/1.05 var(--font-ui); }
 
 /* The command list. The whole list is rotated; each item also gets its
    own size (--size) and horizontal nudge (--x) from content.js. */
@@ -225,7 +244,7 @@ body.vname-canvas .vname span { display: none; }
 
 /* Items fly in from the right when the menu opens (staggered by --i). */
 #menu.entering .commands li { animation: flyIn .38s var(--ease-snap) both; animation-delay: calc(var(--i) * 28ms); }
-#menu.entering .wallet { animation: dropIn .35s var(--ease-snap) both; }
+#menu.entering .status { animation: dropIn .35s var(--ease-snap) both; }
 
 /* 5. SHARED SCREEN PARTS ----------------------------------------------- */
 .help {
@@ -315,9 +334,16 @@ body.vname-canvas .vname span { display: none; }
 #player.playing .pl-eq i:nth-child(4) { animation-duration: .65s; animation-delay: -.1s; }
 @keyframes eq { from { height: 3px; } to { height: 16px; } }
 
-/* The giant faded title peeking from the top-left of each screen. */
+/* The giant faded title in the top-left of each screen.
+   It used to sit at top: -70px (half above the screen) so it "peeked" in.
+   But in wide windows the screen is shrunk to fit the visible height
+   EXACTLY, so there is no room above it and the letters got cut off.
+   Anton's capitals stick up past their own line box, so at top: 0 the
+   letter tops land about 12px inside the screen.
+   Tune: smaller number = higher (more cut off), bigger = lower (closer
+   to the list underneath). */
 .big-title {
-  position: absolute; left: 10px; top: -70px; z-index: 0;
+  position: absolute; left: 10px; top: 0; z-index: 0;
   font: 400 230px/1 var(--font-display); color: rgba(236, 242, 252, .92);
   /* A navy outline (drawn behind the fill: paint-order) so the white title
      still reads where it sits over the white parts of the video. */
@@ -420,7 +446,7 @@ body.vname-canvas .vname span { display: none; }
 .task .go { color: var(--yellow); font-style: italic; }
 
 /* 6c. PARTY (Experience) ----------------------------------------------- */
-.party { position: absolute; left: 0; top: 70px; }
+.party { position: absolute; left: 0; top: 220px; }   /* starts below the big title so it isn't covered */
 .party .row {
   display: flex; align-items: center; width: 900px; height: 96px; margin-bottom: 12px;
   background: var(--ink); color: var(--white) !important;
@@ -456,7 +482,7 @@ body.vname-canvas .vname span { display: none; }
 /* 6d. ROLES (About) ---------------------------------------------------- */
 /* The list sits over his white shirt, so every row gets its own dark,
    see-through bar (the selected row is the white one). */
-.plist { position: absolute; left: 30px; top: 190px; width: 620px; }
+.plist { position: absolute; left: 30px; top: 220px; width: 620px; }
 .plist .row {
   display: flex; align-items: baseline; gap: 14px; height: 58px; padding: 0 12px; margin-bottom: 6px;
   color: var(--white); background: var(--panel);
@@ -560,6 +586,8 @@ body.vname-canvas .vname span { display: none; }
   box-shadow: 0 0 0 8px rgba(255, 255, 255, .12);
 }
 .commands.sys { left: 830px; top: 400px; }
+/* Like the main menu, these items ignore the mouse (pointer-events: none
+   above); app.js finds the item under the cursor with listItemAt(). */
 .commands.sys li { font-size: calc(64px * var(--size, 1)); }
 .commands.sys li .val { font-size: .62em; color: var(--yellow); margin-left: 16px; }
 .commands.sys li.sel .val { color: var(--red); }

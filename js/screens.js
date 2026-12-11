@@ -223,7 +223,7 @@ const Screens = {
       ];
     },
     count() { return this.options().length; },
-    hint: (st) => ["Toggle music", "Toggle sound effects", "Adjust volume with ← →", "Download my résumé", "Back to the title screen"][st.idx],
+    hint: (st) => ["Toggle music", "Toggle sound effects", "Adjust volume with ← → (or click)", "Download my résumé", "Back to the title screen"][st.idx],
     move(st, dx, dy) {
       if (dy || st.idx !== 2) return false;                       // only VOLUME uses left/right
       Sound.set("volume", Math.min(1, Math.max(0, Math.round((Sound.settings.volume + dx * 0.1) * 10) / 10)));
@@ -233,6 +233,9 @@ const Screens = {
     confirm(st) {
       if (st.idx === 0) Sound.set("music", !Sound.settings.music);
       if (st.idx === 1) Sound.set("sfx", !Sound.settings.sfx);
+      // Enter / click on VOLUME: +10%, and after 100% wrap back to 0.
+      // (`% 11` keeps the step count in 0..10, then /10 turns it into 0..1.)
+      if (st.idx === 2) Sound.set("volume", (Math.round(Sound.settings.volume * 10) + 1) % 11 / 10);
       if (st.idx === 3) openUrl(CONTENT.resumeUrl);
       if (st.idx === 4) App.toTitle();
     },

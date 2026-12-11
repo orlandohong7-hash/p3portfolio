@@ -13,8 +13,10 @@ const CONTENT = {
   // ---- Identity -------------------------------------------------------
   name: "ORLANDO HONG",          // Shown on the title screen & the giant vertical text
   role: "Computer Engineering Student",
-  status: "FINALS",     // The little box in the top-left (the game shows money here)
-  statusLabel: "Studying For",
+  // The status box in the top-left: what you're up to right now.
+  // Write it like a sentence; long ones wrap onto a second line.
+  statusLabel: "CURRENT STATUS",
+  status: "Studying for finals",
 
   // Optional: put a photo in /assets and set its path, e.g. "assets/me.jpg".
   // It gets an automatic white→cyan→blue "anime duotone" filter.

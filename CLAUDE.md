@@ -38,8 +38,9 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
   grow over light anti-aliasing (`FRINGE`) → soft edge. The text is cut to that mask. Picture
   and text are drawn together from one copied frame so they never drift apart.
   Hot loop: typed arrays only, no per-pixel allocations. Keep ~60 fps.
-- **Menu hover**: `menuItemAt()` hit-tests geometrically (undo stage scale and the 9° tilt, use
-  each item's resting row). Menu `li`s have `pointer-events: none`; don't go back to DOM hover.
+- **Menu hover**: `listItemAt(ul, x, y)` hit-tests any tilted `.commands` list geometrically (undo
+  the view's on-screen scale and the 9° tilt, use each item's resting row + its `--x`). Used by the
+  main menu (`menuItemAt`) and SYSTEM. Their `li`s have `pointer-events: none`; don't go back to DOM hover.
 - **Audio**: starts only after the first key/click. Song gain = `LEVEL` (0.1) × slider
   (0..1, default 0.5, saved as `musicVolume`). Player keys P/N/B/H, ignored on the title.
 - Italic gradient labels (`background-clip: text`) need padding + equal negative margin or

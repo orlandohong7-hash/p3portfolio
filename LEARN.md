@@ -52,7 +52,7 @@ and the **Console** tab shows errors. If something breaks, look there first.
 | Stacked, slanted, heavy italic commands | Barlow Condensed 900 italic, the list rotated `-7deg`, a per-item `--x` nudge | `style.css` §4 |
 | Selected item: black text, white wedge, red stripe, pink edge | Three `clip-path: polygon()` shapes behind the text | `style.css` → `.w-pink/.w-white/.w-red` |
 | Giant vertical word scrolling on the left | `writing-mode: vertical-rl` plus a looping `translateY` animation | `.vname` |
-| Money box top-left | Reused as your status ("Open to work") | `.wallet` |
+| Money box top-left | Reused as your status ("Open to work") | `.status` |
 | Bottom-right help with a line and button hints | `.help`, updated by `setHelp()` | `app.js` |
 | Circle wipe between screens | Web Animations API animating `clip-path: circle()` | `app.js` → `wipe()` |
 | Item list, quest table, party bars, social cards, calendar, system | One render function per layout | `screens.js` |

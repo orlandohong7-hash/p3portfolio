@@ -127,8 +127,8 @@ const App = (() => {
     document.title = `${CONTENT.name} — Portfolio`;
     $("titleName").textContent = CONTENT.name;
     $("titleRole").textContent = CONTENT.role;
-    $("walletValue").textContent = CONTENT.status;
-    $("walletLabel").textContent = CONTENT.statusLabel;
+    $("statusValue").textContent = CONTENT.status;
+    $("statusLabel").textContent = CONTENT.statusLabel;
     // Repeat the name so the scrolling vertical text loops seamlessly.
     const rep = (CONTENT.name + "  ").repeat(8);
     $("vname1").textContent = rep;
@@ -444,24 +444,29 @@ const App = (() => {
   // lines are packed tight, and the selected word is scaled up 1.3× with its
   // slashes drawn on top of its neighbours. Instead we do the geometry
   // ourselves, using each word's RESTING row, which never overlaps:
-  //   1. window pixels → stage pixels (undo the stage's scale)
-  //   2. stage pixels → the list's own un-tilted coordinates (undo the 9°)
+  //   1. window pixels → view pixels (undo the stage's scale, and on
+  //      sub-screens also the --fit shrink: we measure the view itself)
+  //   2. view pixels → the list's own un-tilted coordinates (undo the 9°)
   //   3. find the row whose top/bottom contains that y.
-  function menuItemAt(clientX, clientY) {
-    const st = $("stage").getBoundingClientRect(), ul = $("commands");
-    const sx = (clientX - st.left) * 1600 / st.width;          // 1. stage coords
-    const sy = (clientY - st.top) * 900 / st.height;
+  // It works for ANY tilted .commands list: the main menu, and SYSTEM, which
+  // reuses the same look. `ul` = the <ul>; returns the item number, or -1.
+  function listItemAt(ul, clientX, clientY) {
+    const box = ul.offsetParent.getBoundingClientRect();     // #menu or #screen, as drawn on screen
+    const sx = (clientX - box.left) * 1600 / box.width;      // 1. view coords (1600×900)
+    const sy = (clientY - box.top) * 900 / box.height;
     const m = new DOMMatrix(getComputedStyle(ul).transform);  // the list's rotation
     const dx = sx - ul.offsetLeft, dy = sy - ul.offsetTop;   // relative to its top-left pivot
     const x = m.a * dx + m.b * dy, y = -m.b * dx + m.a * dy;  // 2. rotate back (inverse of a rotation)
     const lis = ul.children;
     for (let i = 0; i < lis.length; i++) {                    // 3. which row?
-      const li = lis[i], left = li.offsetLeft + CONTENT.menu[i].x;   // + its nudge (--x)
+      const li = lis[i];
+      const left = li.offsetLeft + (parseFloat(li.style.getPropertyValue("--x")) || 0);   // + its nudge (--x)
       if (y >= li.offsetTop && y < li.offsetTop + li.offsetHeight &&
           x >= left - 30 && x <= left + li.offsetWidth + 40) return i;
     }
     return -1;
   }
+  const menuItemAt = (clientX, clientY) => listItemAt($("commands"), clientX, clientY);
   $("menu").addEventListener("mousemove", (e) => {
     if (!mouseActive || state.busy || state.mode !== "menu") return;
     const i = menuItemAt(e.clientX, e.clientY);
@@ -482,11 +487,35 @@ const App = (() => {
     const i = Number(row.dataset.idx);
     if (i !== state.screen.idx) { state.screen.idx = i; Sound.sfx.cursor(); renderScreen(); }
   });
+  // SYSTEM's tilted list: same geometry trick as the main menu.
+  const screenList = () => $("screen").querySelector("ul.commands");
+  $("screen").addEventListener("mousemove", (e) => {
+    const ul = screenList();
+    if (!ul) { $("screen").style.cursor = ""; return; }       // other screens: normal cursor
+    if (!mouseActive || state.busy || state.mode !== "screen") return;
+    const i = listItemAt(ul, e.clientX, e.clientY);
+    $("screen").style.cursor = i >= 0 ? "pointer" : "";
+    if (i >= 0 && i !== state.screen.idx) { state.screen.idx = i; Sound.sfx.cursor(); renderScreen(); }
+  });
   $("screen").addEventListener("click", (e) => {
+    if (state.busy || state.mode !== "screen") return;
+    const ul = screenList();
+    if (ul) {
+      const i = listItemAt(ul, e.clientX, e.clientY);
+      if (i < 0) return;
+      if (i !== state.screen.idx) { state.screen.idx = i; renderScreen(); }
+      act("ok");
+      return;
+    }
     const t = e.target.closest("[data-idx],[data-act],[data-day]");
     if (!t) return;
     if (t.dataset.act) return act(t.dataset.act);
     if (t.dataset.day) { state.screen.d = Number(t.dataset.day); Sound.sfx.cursor(); return renderScreen(); }
+    // Select the row that was CLICKED before confirming. Before, a click
+    // confirmed whatever was already selected, which was wrong whenever
+    // hover hadn't caught up (e.g. the first click after the page opened).
+    const i = Number(t.dataset.idx);
+    if (i !== state.screen.idx) { state.screen.idx = i; Sound.sfx.cursor(); renderScreen(); }
     act("ok");
   });
   $("title").addEventListener("pointerdown", () => act("ok"));
