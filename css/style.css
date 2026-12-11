@@ -506,7 +506,10 @@ body.vname-canvas .vname span { display: none; }
 /* The bio sits on the open water to the right (not over his face), on a
    dark panel with a cyan edge so it's easy to read. */
 .bio {
-  position: absolute; left: 900px; top: 470px; width: 600px; z-index: 2;
+  /* top 420 (was 470): a longer bio made the box tall enough to run into the
+     help text at the bottom right in wide windows. left 960 (was 900): moving
+     up alone would hit the "T" of GREAT in the tagline. */
+  position: absolute; left: 960px; top: 420px; width: 600px; z-index: 2;
   padding: 18px 24px 20px; font: 500 28px/1.25 var(--font-ui);
   background: var(--panel); border-left: 6px solid var(--cyan);
 }
