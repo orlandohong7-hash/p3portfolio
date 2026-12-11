@@ -262,11 +262,13 @@ const Screens = {
     options() {
       const s = Sound.settings;
       const vol = "▮".repeat(Math.round(s.volume * 10)) + "▯".repeat(10 - Math.round(s.volume * 10));
+      // size = font scale, x = sideways nudge (px), white = paler text.
+      // The staggered x and the mix of cyan/white rows copy the game's list.
       return [
-        { label: "MUSIC", val: s.music ? "ON" : "OFF", size: 1.0, x: 0 },
-        { label: "SOUND FX", val: s.sfx ? "ON" : "OFF", size: 1.05, x: 24 },
-        { label: "VOLUME", val: vol, size: 0.95, x: 10 },
-        { label: "RÉSUMÉ", val: "", size: 1.1, x: 30 },
+        { label: "MUSIC", val: s.music ? "ON" : "OFF", size: 1.0, x: 70 },
+        { label: "SOUND FX", val: s.sfx ? "ON" : "OFF", size: 1.0, x: 40, white: true },
+        { label: "VOLUME", val: vol, size: 0.95, x: 30, bars: true },
+        { label: "RÉSUMÉ", val: "", size: 1.05, x: 60, white: true },
         { label: "RETURN to TITLE", val: "", size: 0.9, x: 0 },
       ];
     },
@@ -289,14 +291,49 @@ const Screens = {
     },
     render(st) {
       const items = this.options().map((o, i) => `
-        <li class="${i === st.idx ? "sel" : ""}" data-idx="${i}" style="--size:${o.size};--x:${o.x};--i:${i}">
-          <span class="w w-pink"></span><span class="w w-white"></span><span class="w w-red"></span>
+        <li class="${i === st.idx ? "sel" : ""} ${o.white ? "white" : ""} ${o.bars ? "bars" : ""}" data-idx="${i}" style="--size:${o.size};--x:${o.x};--i:${i}">
+          <span class="w w-pink"></span><span class="w w-white"></span>
           <span class="lbl" data-t="${esc(o.label)}">${esc(o.label)}</span><span class="val">${esc(o.val)}</span>
         </li>`).join("");
+      // The picture is one SVG in the page's 1600×900 coordinates:
+      //   • a white sheet with a round HOLE where the big circle goes
+      //     (a <mask>: white parts of the mask show, black parts are cut out)
+      //   • the giant black "SYSTEM", bent along an arc with <textPath>,
+      //     cut by the same mask so it slips UNDER the circle's edge
+      //   • the circle itself: see-through navy, so the water shows faintly.
+      // Circle: centre (1300, -35), radius 800 (measured from the game clip).
+      // Word arc: centre (1068, 42), radius 914. It's a different centre on
+      // purpose: the word starts away from the circle on the left and tucks
+      // under it lower down, like in the game.
       return `
-        <div class="sys-white"></div>
-        <div class="sys-word">SYSTEM</div>
-        <div class="sys-circle si"></div>
+        <svg class="sys-art" viewBox="0 0 1600 900" aria-hidden="true">
+          <defs>
+            <mask id="sysHole" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7600" height="6900">
+              <rect x="-3000" y="-3000" width="7600" height="6900" fill="#fff"/>
+              <circle class="sys-disc" cx="1300" cy="-35" r="800" fill="#000"/>
+            </mask>
+            <radialGradient id="sysFill" gradientUnits="userSpaceOnUse" cx="1300" cy="-35" r="800">
+              <stop offset="0"    stop-color="#0a48d0" stop-opacity=".85"/>
+              <stop offset=".35"  stop-color="#0628a8" stop-opacity=".92"/>
+              <stop offset=".52"  stop-color="#000c83" stop-opacity=".95"/>
+              <stop offset=".94"  stop-color="#000c83" stop-opacity=".95"/>
+              <stop offset="1"    stop-color="#1a3ad0"/>
+            </radialGradient>
+            <path id="sysArc" d="M 209 355 A 914 914 0 0 0 1927 355"/>
+          </defs>
+          <g mask="url(#sysHole)">
+            <rect class="sys-sheet" x="-3000" y="-3000" width="7600" height="6900"/>
+            <g class="sys-flecks">
+              <polygon points="880,640 925,628 902,668" fill="#ff2a4a"/>
+              <polygon points="935,690 955,672 962,700" fill="#ff5fa2"/>
+              <polygon points="600,560 640,575 612,600" fill="#9fe6ff"/>
+              <polygon points="660,640 700,628 690,668" fill="#c6f1ff"/>
+              <polygon points="150,700 185,690 168,725" fill="#ffc2dc"/>
+            </g>
+            <text class="sys-word"><textPath href="#sysArc" startOffset="60">SYSTEM</textPath></text>
+          </g>
+          <circle class="sys-disc sys-circle" cx="1300" cy="-35" r="800" fill="url(#sysFill)"/>
+        </svg>
         <ul class="commands sys">${items}</ul>`;
     },
   },

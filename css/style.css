@@ -690,22 +690,54 @@ body.vname-canvas .vname span { display: none; }
 .cal-events p::before { content: "● "; font-size: 16px; vertical-align: middle; color: var(--blue); }
 
 /* 6g. SYSTEM ----------------------------------------------------------- */
-.sys-white { position: absolute; inset: 0; background: var(--white); clip-path: polygon(0 0, 52% 0, 30% 100%, 0 100%); }
+/* Matches the game's SYSTEM screen: an all-white page, a huge see-through
+   navy circle hanging off the top-right corner, and a giant black "SYSTEM"
+   bending around its lower-left edge. The art is an SVG (see screens.js).
+   overflow: visible lets the white sheet reach past the 1600×900 box, so
+   no blue shows at the edges when #screen is shrunk to fit the window. */
+.sys-art { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: visible; pointer-events: none; }
+.sys-sheet { fill: var(--white); }
 .sys-word {
-  position: absolute; left: 60px; top: 920px; font: 400 330px/1 var(--font-display); color: var(--ink);
-  transform: rotate(-58deg); transform-origin: left top; white-space: nowrap; pointer-events: none;
+  font: 900 335px "Arial Black", var(--font-display);   /* wide, heavy, upright like the game's */
+  fill: var(--ink); letter-spacing: -6px;
 }
-.sys-circle {
-  position: absolute; left: 500px; top: -330px; width: 1000px; height: 1000px; border-radius: 50%;
-  background: radial-gradient(circle at 50% 70%, #1d3ee0, #0b1fa8 70%);
-  box-shadow: 0 0 0 8px rgba(255, 255, 255, .12);
-}
-.commands.sys { left: 830px; top: 400px; }
+.sys-flecks { opacity: .75; }
+
+/* Entrance: the circle swells out of the corner, the word slides along its
+   arc into place, the flecks pop in. transform-origin uses the SVG's own
+   1600×900 units: (1300px, -35px) = the circle's centre, (1068px, 42px) = the
+   arc's centre, so rotating there slides the word ALONG its curve. */
+.sys-disc { transform-origin: 1300px -35px; }
+.sys-word { transform-origin: 1068px 42px; }
+#screen.entering .sys-disc  { animation: sysGrow .5s var(--ease-snap) both; }
+#screen.entering .sys-word  { animation: sysSlide .6s var(--ease-snap) .05s both; }
+#screen.entering .sys-flecks { animation: dropIn .4s var(--ease-snap) .25s both; }
+@keyframes sysGrow  { from { transform: scale(.55); } }
+@keyframes sysSlide { from { transform: rotate(32deg); opacity: 0; } 40% { opacity: 1; } }
+
+/* The list sits high inside the circle, tilted like the main menu. */
+.commands.sys { left: 960px; top: 150px; }
 /* Like the main menu, these items ignore the mouse (pointer-events: none
    above); app.js finds the item under the cursor with listItemAt(). */
-.commands.sys li { font-size: calc(64px * var(--size, 1)); }
-.commands.sys li .val { font-size: .62em; color: var(--yellow); margin-left: 16px; }
-.commands.sys li.sel .val { color: var(--red); }
+.commands.sys li { font-size: calc(76px * var(--size, 1)); }
+.commands.sys li.white .lbl { background-image: linear-gradient(180deg, #ffffff 0%, #e6f9ff 55%, #b4ebff 100%); }
+/* The value (ON / OFF / volume meter) hangs off the right of the label.
+   position: absolute takes it out of the row's width, so the white banner
+   behind a selected row only wraps the word, like in the game. */
+.commands.sys li .val {
+  position: absolute; left: 100%; bottom: .1em; margin-left: 14px; z-index: 3;
+  font-size: .5em; line-height: 1; color: var(--white); letter-spacing: 0; opacity: .9;
+}
+.commands.sys li.bars .val { font-size: .4em; letter-spacing: -.12em; }   /* the ▮▮▮▯▯ volume meter, squeezed so it stays inside the circle */
+#screen.entering .commands.sys li { animation: flyIn .38s var(--ease-snap) both; animation-delay: calc(.12s + var(--i) * 35ms); }
+
+/* Selected row: in the game it's RED text on the white banner, with a black
+   copy peeking out down-left (the main menu does it the other way round). */
+.commands.sys li.sel .lbl { background: none; color: var(--red); }
+.commands.sys li.sel .lbl::before { color: var(--ink); left: -7px; top: 6px; clip-path: none; }
+.commands.sys li.sel .val { opacity: 1; }
+.commands.sys li .w-white { clip-path: polygon(0% 84%, 100% 2%, 90% 56%, 3% 96%); }
+.commands.sys li .w-pink  { clip-path: polygon(-3% 80%, 102% -4%, 100% 4%, 2% 92%); }
 
 /* 7. ANIMATIONS -------------------------------------------------------- */
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
