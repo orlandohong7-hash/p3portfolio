@@ -497,8 +497,8 @@ body.vname-canvas .vname span { display: none; }
 .plist .lv small { font-size: 20px; margin-right: 2px; }
 .plist .nm { font: 500 30px var(--font-ui); }
 .plist .nm::before { content: "· "; }
-/* ABOUT layout (stage px): role list on the left, the photo frame in the
-   middle, the bio as a column on the right, the tagline underneath.
+/* ABOUT layout (stage px): role list on the left, the bio in the middle,
+   the photo frame on the right, the tagline underneath.
    Everything stays on the open water, away from his face. */
 .tagline {
   position: absolute; left: 690px; top: 610px; width: 800px; z-index: 1;
@@ -506,11 +506,11 @@ body.vname-canvas .vname span { display: none; }
   -webkit-text-stroke: 3px var(--white); paint-order: stroke fill;
   transform: rotate(-6deg); opacity: .9; pointer-events: none;
 }
-/* The bio: a dark panel with a cyan edge so it's easy to read. It's a
-   narrow column now (the photo took the middle), so the text is smaller. */
+/* The bio: a dark panel with a cyan edge so it's easy to read. width 360
+   (+ padding) fills the gap between the role list and the photo frame. */
 .bio {
-  position: absolute; left: 1255px; top: 150px; width: 280px; z-index: 2;
-  padding: 16px 22px 18px; font: 500 22px/1.3 var(--font-ui);
+  position: absolute; left: 670px; top: 150px; width: 360px; z-index: 2;
+  padding: 16px 22px 18px; font: 500 23px/1.3 var(--font-ui);
   background: var(--panel); border-left: 6px solid var(--cyan);
 }
 .bio b { display: block; font: 700 italic 28px/1.1 var(--font-ui); color: var(--cyan-hi); margin-bottom: 6px; }
@@ -524,7 +524,9 @@ body.vname-canvas .vname span { display: none; }
      .gv-count   "1 / 2" at the top middle, .gv-arrow ‹ › on the sides
    Tune the size with .glass-view width and .gv-frame height (keep ~3:2). */
 .glass-view {
-  position: absolute; left: 700px; top: 150px; width: 520px; z-index: 3;
+  /* 1095 + 440 = 1535, so the right arrow (and its nudge) stays well inside
+     the 1600 stage, with an even gap to the bio on the left. */
+  position: absolute; left: 1095px; top: 150px; width: 440px; z-index: 3;
   transform: rotate(-3deg);
   animation: gvIn .35s var(--ease-snap) both;     /* plays each time a role's photo is drawn */
 }
@@ -534,7 +536,7 @@ body.vname-canvas .vname span { display: none; }
 @keyframes gvFromRight { from { transform: translateX(90px) rotate(2deg); opacity: 0; } }
 @keyframes gvFromLeft  { from { transform: translateX(-90px) rotate(-8deg); opacity: 0; } }
 .gv-frame {
-  position: relative; height: 347px;
+  position: relative; height: 293px;
   border: 6px solid var(--white); background: var(--navy);
   box-shadow: 12px 12px 0 var(--navy), 0 0 50px rgba(154, 241, 255, .45);
 }
