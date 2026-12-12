@@ -72,9 +72,14 @@ const CONTENT = {
     //   • Leave `photos` out (or empty) for a role with no photos.
     about: {
       title: "ABOUT",
-      tagline: "BUILD SOMETHING GREAT",
+      tagline: "BUILDING BETTER",
       bio: "Hi, I'm Orlando, a Computer Engineering Student at Illinois Tech. I love all things computer, as well as video games, lifting, and chatting it up with my friends! I'm currently an Electrical Engineer for Ameren, but eventually, I want to get into chip design.",
       roles: [
+        { tag: "Me",     level: 21, name: "Orlando", text: "Trying to live my best life. Here's me! >",
+          photos: [
+            { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
+            { src: "assets/about/dev-2.jpg", caption: "This portfolio, early days" },
+          ] },
         { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks.",
           photos: [
             { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
@@ -86,6 +91,8 @@ const CONTENT = {
           photos: [{ src: "assets/about/game-1.jpg", caption: "A game I made" }] },
         { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new.",
           photos: [{ src: "assets/about/learn-1.jpg", caption: "At Illinois Tech" }] },
+        { tag: "Nerd",     level: 50, name: "Super Chud",       text: "I love Pokémon, Persona (obviously), and Overwatch.",
+          photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
         { tag: "Fun",     level: 50, name: "Media Enjoyer",       text: "Favorite Show: Naruto\nFavorite Movie: Knives Out",
           photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
       ],
