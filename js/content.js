@@ -77,8 +77,9 @@ const CONTENT = {
       roles: [
         { tag: "Me",     level: 21, name: "Orlando", text: "Trying to live my best life. Here's me! >",
           photos: [
-            { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
-            { src: "assets/about/dev-2.jpg", caption: "This portfolio, early days" },
+            { src: "assets/about/me-1.jpg", caption: "Hi, it's me!" },
+            { src: "assets/about/me-2.jpg", caption: "At the Bean with friends" },
+            { src: "assets/about/me-3.jpg", caption: "Sushi night with the crew" },
           ] },
         { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks.",
           photos: [
