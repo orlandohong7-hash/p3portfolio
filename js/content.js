@@ -73,7 +73,7 @@ const CONTENT = {
     about: {
       title: "ABOUT",
       tagline: "BUILDING BETTER",
-      bio: "Hi, I'm Orlando, a Computer Engineering Student at Illinois Tech. I love all things computer, as well as video games, lifting, and chatting it up with my friends! I'm currently an Electrical Engineer for Ameren, but eventually, I want to get into chip design.",
+      bio: "Hi, I'm Orlando, a Computer Engineering Student at Illinois Tech. I love all things computers, as well as video games, lifting, and chatting it up with my friends! I'm currently an Electrical Engineer for Ameren, but eventually, I want to get into chip design.",
       roles: [
         { tag: "Me",     level: 21, name: "Orlando", text: "Trying to live my best life. Here's me! >",
           photos: [
@@ -81,15 +81,14 @@ const CONTENT = {
             { src: "assets/about/me-2.jpg", caption: "At the Bean with friends" },
             { src: "assets/about/me-3.jpg", caption: "Sushi night with the crew" },
           ] },
-        { tag: "Dev",     level: 59, name: "Front-end Developer", text: "HTML, CSS, JavaScript and modern frameworks.",
+        { tag: "Dev",     level: 59, name: "Full Stack Developer", text: "Small games and apps with Python, Kotlin, Luau, HTML, CSS, and JavaScript.",
           photos: [
             { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
             { src: "assets/about/dev-2.jpg", caption: "This portfolio, early days" },
           ] },
-        { tag: "Design",  level: 42, name: "UI Designer",         text: "Interfaces with motion and personality.",
+        { tag: "Design",  level: 42, name: "Mr. Circuits",         text: "Love building projects on a breadboard.",
           photos: [{ src: "assets/about/design-1.jpg", caption: "A design I'm proud of" }] },
-        { tag: "Game",    level: 37, name: "Game Tinkerer",       text: "Small games and interactive experiments.",
-          photos: [{ src: "assets/about/game-1.jpg", caption: "A game I made" }] },
+        
         { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new.",
           photos: [{ src: "assets/about/learn-1.jpg", caption: "At Illinois Tech" }] },
         { tag: "Nerd",     level: 50, name: "Super Chud",       text: "I love Pokémon, Persona (obviously), and Overwatch.",
