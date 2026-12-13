@@ -19,7 +19,12 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
 - `js/audio.js`: Web Audio (`Sound`): synthesized SFX, song routing (`Song`), fallback synth music.
 - `js/background.js`: WebGL water (title screen) + floating shards, `burst()`.
 - `js/glass.js`: ABOUT's breakable photo glass (`Glass.smash` = crack, then shatter): crack web → clip-path shards.
-  Photos live in `assets/about/`, listed per role in `content.js` (`photos: [{src, caption}]`).
+  Photos live in `assets/about/`, listed per role in `content.js` (`photos: [{src, caption, pos?}]`).
+  The frame is a polaroid with a SQUARE window (`.gv-window`), so phone photos are stored uncropped
+  (short side ~1000 px) and `pos` (CSS object-position) picks what shows.
+- `js/prefs.js`: `Prefs` display settings from SYSTEM (accent colors → `--red/--pink`, `html.calm`),
+  saved as `displaySettings`. Loaded in `<head>` so the accent applies before first paint.
+- `App.toast(text)`: short pop-up above the help text (`#toast`, outside `#screen` so redraws keep it).
 - `css/style.css`: everything visual; tokens in `:root` (`--panel` = shared navy text panel).
 - `LEARN.md`: the user's learning guide and challenges. `serve.py`: range-capable dev server.
 

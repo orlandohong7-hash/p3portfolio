@@ -183,7 +183,13 @@ const Screens = {
     init: () => ({ idx: 0 }),
     count: () => S.social.links.length,
     hint: () => "Whose link do you want to open?",
-    confirm: (st) => openUrl(S.social.links[st.idx].url),
+    // Email links copy the address instead of opening a mail app (most
+    // visitors use webmail, so a mailto: link often does nothing for them).
+    confirm(st) {
+      const url = S.social.links[st.idx].url;
+      if (url.startsWith("mailto:")) copyEmail(url);
+      else openUrl(url);
+    },
     render(st) {
       const cards = S.social.links.map((x, i) => `
         <div class="card si ${i === st.idx ? "sel" : ""}" data-idx="${i}" style="--i:${i}">
@@ -197,7 +203,7 @@ const Screens = {
         ${ghostArt("ghost-art right")}
         <div class="social-word">${esc(S.social.title)}</div>
         <div class="slist"><h2 class="si">LIST</h2>${cards}</div>
-        ${cur.url ? `<div class="social-open si" style="--i:6">⏎ Open ${esc(cur.name)}</div>` : ""}`;
+        ${cur.url ? `<div class="social-open si" style="--i:6">⏎ ${cur.url.startsWith("mailto:") ? "Copy email" : `Open ${esc(cur.name)}`}</div>` : ""}`;
     },
   },
 
@@ -262,32 +268,50 @@ const Screens = {
     options() {
       const s = Sound.settings;
       const vol = "▮".repeat(Math.round(s.volume * 10)) + "▯".repeat(10 - Math.round(s.volume * 10));
+      // id = what the row does (so the code below doesn't depend on row
+      // order: move a row up or down here and everything still works).
       // size = font scale, x = sideways nudge (px), white = paler text.
       // The staggered x and the mix of cyan/white rows copy the game's list.
       return [
-        { label: "MUSIC", val: s.music ? "ON" : "OFF", size: 1.0, x: 70 },
-        { label: "SOUND FX", val: s.sfx ? "ON" : "OFF", size: 1.0, x: 40, white: true },
-        { label: "VOLUME", val: vol, size: 0.95, x: 30, bars: true },
-        { label: "RÉSUMÉ", val: "", size: 1.05, x: 60, white: true },
-        { label: "RETURN to TITLE", val: "", size: 0.9, x: 0 },
+        { id: "music",  label: "MUSIC",    val: s.music ? "ON" : "OFF", size: 0.9, x: 70 },
+        { id: "sfx",    label: "SOUND FX", val: s.sfx ? "ON" : "OFF", size: 0.9, x: 40, white: true },
+        { id: "volume", label: "VOLUME",   val: vol, size: 0.85, x: 30, bars: true },
+        { id: "accent", label: "ACCENT",   val: `‹ ${Prefs.accentName()} ›`, size: 0.85, x: 55, white: true },
+        { id: "motion", label: "MOTION",   val: Prefs.settings.calm ? "CALM" : "FULL", size: 0.85, x: 45 },
+        { id: "resume", label: "RÉSUMÉ",   val: "", size: 0.95, x: 60, white: true },
+        { id: "title",  label: "RETURN to TITLE", val: "", size: 0.8, x: 0 },
       ];
     },
     count() { return this.options().length; },
-    hint: (st) => ["Toggle music", "Toggle sound effects", "Adjust volume with ← → (or click)", "Download my résumé", "Back to the title screen"][st.idx],
+    current(st) { return this.options()[st.idx].id; },
+    hint(st) {
+      return {
+        music: "Toggle music", sfx: "Toggle sound effects", volume: "Adjust volume with ← → (or click)",
+        accent: "Pick a highlight color with ← → (or click)", motion: "Calm = no floating shards, quicker animations",
+        resume: "Download my résumé", title: "Back to the title screen",
+      }[this.current(st)];
+    },
+    // ← → on VOLUME, ACCENT and MOTION change the value. Anything else: not ours.
     move(st, dx, dy) {
-      if (dy || st.idx !== 2) return false;                       // only VOLUME uses left/right
-      Sound.set("volume", Math.min(1, Math.max(0, Math.round((Sound.settings.volume + dx * 0.1) * 10) / 10)));
+      const id = this.current(st);
+      if (dy || !["volume", "accent", "motion"].includes(id)) return false;
+      if (id === "volume") Sound.set("volume", Math.min(1, Math.max(0, Math.round((Sound.settings.volume + dx * 0.1) * 10) / 10)));
+      if (id === "accent") Prefs.cycleAccent(dx);
+      if (id === "motion") Prefs.set("calm", !Prefs.settings.calm);
       Sound.sfx.cursor();
       return true;
     },
     confirm(st) {
-      if (st.idx === 0) Sound.set("music", !Sound.settings.music);
-      if (st.idx === 1) Sound.set("sfx", !Sound.settings.sfx);
+      const id = this.current(st);
+      if (id === "music") Sound.set("music", !Sound.settings.music);
+      if (id === "sfx") Sound.set("sfx", !Sound.settings.sfx);
       // Enter / click on VOLUME: +10%, and after 100% wrap back to 0.
       // (`% 11` keeps the step count in 0..10, then /10 turns it into 0..1.)
-      if (st.idx === 2) Sound.set("volume", (Math.round(Sound.settings.volume * 10) + 1) % 11 / 10);
-      if (st.idx === 3) openUrl(CONTENT.resumeUrl);
-      if (st.idx === 4) App.toTitle();
+      if (id === "volume") Sound.set("volume", (Math.round(Sound.settings.volume * 10) + 1) % 11 / 10);
+      if (id === "accent") Prefs.cycleAccent(1);
+      if (id === "motion") Prefs.set("calm", !Prefs.settings.calm);
+      if (id === "resume") openUrl(CONTENT.resumeUrl);
+      if (id === "title") App.toTitle();
     },
     render(st) {
       const items = this.options().map((o, i) => `
@@ -354,9 +378,19 @@ function hitPoint(pane, ev) {
   return [w * (0.35 + Math.random() * 0.3), h * (0.35 + Math.random() * 0.3)];
 }
 
-// The photo frame, bottom to top: the photo, the glass pane (left out once
-// it's been smashed), the "1/2" counter, the ‹ › arrows. Caption underneath.
+// The photo is a POLAROID: a white card with a square photo window and a
+// thick strip at the bottom where the caption is "handwritten".
+//   .gv-frame    the white card (it jolts when the glass is hit)
+//   .gv-window   the square hole: the photo, and the glass pane on top
+//                (left out once it's been smashed)
+//   .gv-caption  the bottom strip: caption + the role's tag as a sticker
+//   .gv-count    "1 / 3" on a strip of tape at the top; ‹ › arrows on the sides
 // If the image file is missing, onerror swaps in a "No photo yet" card.
+//
+// Each photo can have an optional `pos` in content.js to choose which part
+// shows in the square, e.g. pos: "50% 20%" = keep the TOP of a tall photo.
+// (It's CSS object-position: "left/right %  top/bottom %", 50% 50% = middle.)
+const TILTS = [-3, 2.5, -1.5, 3.5];          // each photo leans a bit differently, like a real pile
 function glassViewHTML(st) {
   const role = S.about.roles[st.idx], photos = role.photos;
   const i = aboutPhotoIdx(st), p = photos[i], broken = aboutBroken(st);
@@ -365,21 +399,25 @@ function glassViewHTML(st) {
   const arrows = photos.length > 1 ? `
         <button class="gv-arrow prev" data-act="prevPhoto" aria-label="Previous photo">‹</button>
         <button class="gv-arrow next" data-act="nextPhoto" aria-label="Next photo">›</button>` : "";
+  const pos = p.pos ? ` style="object-position:${esc(p.pos)}"` : "";
   return `
-    <div class="glass-view ${broken ? "broken" : ""} ${from}">
+    <div class="glass-view ${broken ? "broken" : ""} ${from}" style="--tilt:${TILTS[i % TILTS.length]}deg">
       <div class="gv-frame">
-        <div class="gv-photo">
-          <img src="${esc(p.src)}" alt="${esc(p.caption)}" onerror="this.parentNode.classList.add('missing')">
-          <div class="gv-missing"><b>No photo yet</b><span>Put your picture here:</span><code>${esc(p.src)}</code></div>
+        <div class="gv-window">
+          <div class="gv-photo">
+            <img src="${esc(p.src)}" alt="${esc(p.caption)}"${pos} onerror="this.parentNode.classList.add('missing')">
+            <div class="gv-missing"><b>No photo yet</b><span>Put your picture here:</span><code>${esc(p.src)}</code></div>
+          </div>
+          ${broken ? "" : `<div class="gv-pane" data-act="glass">
+            <span class="gv-prompt"><b>SMASH IT!</b><small>click the glass</small></span>
+          </div>`}
         </div>
-        ${broken ? "" : `<div class="gv-pane" data-act="glass">
-          <span class="gv-prompt"><b>SMASH IT!</b><small>click the glass</small></span>
-        </div>`}
+        <div class="gv-caption">
+          <span class="txt">${esc(p.caption)}</span>
+          <span class="tag">${esc(role.tag)}</span>
+        </div>
         <span class="gv-count">${i + 1} / ${photos.length}</span>
         ${arrows}
-      </div>
-      <div class="gv-caption">
-        <span class="tag">${esc(role.tag)}</span><span class="txt">${esc(p.caption)}</span>
       </div>
     </div>`;
 }
@@ -419,4 +457,16 @@ function questTable(key, hint, whenLabel) {
 
 function openUrl(url) {
   if (url && url !== "#") window.open(url, "_blank", "noopener");
+}
+
+// "mailto:you@example.com?subject=Hi" → copies "you@example.com".
+// navigator.clipboard only works on https:// pages and localhost. If it's
+// missing or the browser says no, fall back to opening the mail app.
+function copyEmail(url) {
+  const addr = decodeURIComponent(url.slice("mailto:".length).split("?")[0]);
+  if (!navigator.clipboard) return openUrl(url);
+  navigator.clipboard.writeText(addr).then(
+    () => App.toast(`✓ Copied ${addr}`),
+    () => openUrl(url),
+  );
 }

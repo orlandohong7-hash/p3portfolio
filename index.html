@@ -9,9 +9,12 @@
        Anton is an ultra-condensed display face for the giant background words. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,400;0,600;0,800;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Barlow+Condensed:ital,wght@0,400;0,600;0,800;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Saved display settings (accent color, calm motion). In <head> on
+       purpose: they apply before the page is first drawn. -->
+  <script src="js/prefs.js"></script>
 </head>
 <body class="on-title">
   <!-- LAYER 1: the animated underwater background (WebGL shader, see js/background.js) -->
@@ -61,6 +64,10 @@
       <div class="help-title"><span id="helpText"></span><small id="helpKind">Command</small></div>
       <div class="help-keys" id="helpKeys"></div>
     </div>
+
+    <!-- Short pop-up messages like "Copied!" (App.toast). aria-live makes
+         screen readers announce the text when it changes. -->
+    <div id="toast" role="status" aria-live="polite"></div>
 
     <!-- The circle that wipes across the screen during transitions -->
     <div id="wipe"></div>

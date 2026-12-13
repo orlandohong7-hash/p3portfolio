@@ -252,6 +252,18 @@ body.vname-canvas .vname span { display: none; }
   text-align: right; z-index: 40; padding-right: 36px;
   text-shadow: 0 2px 8px rgba(10, 20, 92, .8);   /* stays readable over white areas */
 }
+/* App.toast("Copied!"): a slanted white tag that slides in above the help
+   text, then slides away. Pinned to the window's right edge, so it adds the
+   crop var (--cr) like everything else that hugs an edge. */
+#toast {
+  position: absolute; right: calc(36px + var(--cr, 0px)); bottom: calc(150px + var(--cb, 0px)); z-index: 45;
+  padding: 6px 26px; background: var(--white); color: var(--navy);
+  border-left: 10px solid var(--red); box-shadow: 6px 6px 0 var(--navy);
+  font: 800 italic 30px var(--font-ui); white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: skewX(-10deg) translateX(60px);
+  transition: transform .25s var(--ease-pop), opacity .2s;
+}
+#toast.show { opacity: 1; transform: skewX(-10deg) translateX(0); }
 .help-title { font: 700 italic 34px/1 var(--font-ui); }
 .help-title small {
   display: flex; align-items: center; gap: 6px;
@@ -524,32 +536,45 @@ body.vname-canvas .vname span { display: none; }
   background: linear-gradient(90deg, var(--cyan) 0%, rgba(99, 220, 255, .5) 60%, transparent);
 }
 
-/* --- ABOUT photo frame: a photo behind a pane of breakable glass --------
-   Layers inside .gv-frame, bottom to top:
-     .gv-photo   the picture (or the "No photo yet" card)
-     .gv-pane    frosted glass: backdrop-filter BLURS whatever is behind it,
-                 so you get a teasing, smeared peek at the photo
-     .gv-shards  a <canvas> added by glass.js when it breaks (the flying pieces)
-     .gv-count   "1 / 2" at the top middle, .gv-arrow ‹ › on the sides
-   Tune the size with .glass-view width and .gv-frame height (keep ~3:2). */
+/* --- ABOUT photo frame: a POLAROID behind a pane of breakable glass ------
+   Layers, bottom to top:
+     .gv-frame    the white polaroid card (padding = its white border)
+     .gv-window   the square photo hole, holding:
+       .gv-photo    the picture (or the "No photo yet" card)
+       .gv-pane     frosted glass: backdrop-filter BLURS whatever is behind it,
+                    so you get a teasing, smeared peek at the photo
+       .gv-shards   a <canvas> added by glass.js when it breaks (flying pieces)
+     .gv-caption  the thick bottom strip with the handwritten caption
+     .gv-count    "1 / 3" on a strip of tape; .gv-arrow ‹ › on the sides
+   Why square? Phone photos are tall (3:4 or 9:16). A square window only
+   trims a little off the top and bottom, where the old wide 3:2 frame cut
+   away half the picture. Use `pos` in content.js to pick what stays.
+   Tune the size with .glass-view width (the window stays square). */
 .glass-view {
-  /* 1095 + 440 = 1535, so the right arrow (and its nudge) stays well inside
-     the 1600 stage, with an even gap to the bio on the left. */
-  position: absolute; left: 1095px; top: 150px; width: 440px; z-index: 3;
-  transform: rotate(-3deg);
+  /* 1110 + 400 = 1510, + the arrow's 30px overhang = 1540: inside the
+     1600 stage, with a gap to the bio on the left. */
+  position: absolute; left: 1110px; top: 120px; width: 400px; z-index: 3;
+  --tilt: -3deg;                                  /* screens.js sets a different lean per photo */
+  transform: rotate(var(--tilt));
   animation: gvIn .35s var(--ease-snap) both;     /* plays each time a role's photo is drawn */
 }
 .glass-view.from-right { animation-name: gvFromRight; }
 .glass-view.from-left  { animation-name: gvFromLeft; }
-@keyframes gvIn        { from { transform: translateY(-30px) rotate(1deg); opacity: 0; } }
-@keyframes gvFromRight { from { transform: translateX(90px) rotate(2deg); opacity: 0; } }
-@keyframes gvFromLeft  { from { transform: translateX(-90px) rotate(-8deg); opacity: 0; } }
+/* Polaroids get "tossed" onto the pile: in from above / the side, spinning a bit. */
+@keyframes gvIn        { from { transform: translateY(-40px) rotate(calc(var(--tilt) + 6deg)); opacity: 0; } }
+@keyframes gvFromRight { from { transform: translateX(110px) rotate(calc(var(--tilt) + 10deg)); opacity: 0; } }
+@keyframes gvFromLeft  { from { transform: translateX(-110px) rotate(calc(var(--tilt) - 10deg)); opacity: 0; } }
 .gv-frame {
-  position: relative; height: 293px;
-  border: 6px solid var(--white); background: var(--navy);
+  position: relative; padding: 16px 16px 0;
+  /* warm off-white card with a faint sheen, like glossy photo paper */
+  background: linear-gradient(160deg, #fffdf7 0%, #f4f0e6 100%);
   box-shadow: 12px 12px 0 var(--navy), 0 0 50px rgba(154, 241, 255, .45);
 }
-.gv-photo { position: absolute; inset: 0; overflow: hidden; }
+.gv-window { position: relative; aspect-ratio: 1 / 1; background: var(--navy); }
+.gv-photo {
+  position: absolute; inset: 0; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);   /* thin dark line where photo meets card */
+}
 .gv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gv-missing { display: none; }
 .gv-photo.missing img { display: none; }
@@ -596,12 +621,14 @@ body.vname-canvas .vname span { display: none; }
    reaches well past the frame so pieces can fly out across the screen. */
 .gv-shards { position: absolute; pointer-events: none; z-index: 2; }
 
-/* "1 / 2" at the top middle, sitting on the frame's top edge. */
+/* "1 / 3" on a strip of see-through tape holding the polaroid's top edge.
+   The zig-zag clip-path makes the torn tape ends. */
 .gv-count {
-  position: absolute; left: 50%; top: -20px; z-index: 4; pointer-events: none;
-  transform: translateX(-50%) skewX(-10deg);
-  padding: 2px 18px; background: var(--navy); border: 3px solid var(--white);
-  font: 800 italic 24px/1.1 var(--font-ui); color: var(--white); white-space: nowrap;
+  position: absolute; left: 50%; top: -18px; z-index: 4; pointer-events: none;
+  transform: translateX(-50%) rotate(-4deg);
+  padding: 4px 30px; background: rgba(154, 241, 255, .78);
+  clip-path: polygon(0 0, 4% 20%, 0 40%, 4% 60%, 0 80%, 4% 100%, 96% 100%, 100% 80%, 96% 60%, 100% 40%, 96% 20%, 100% 0);
+  font: 800 italic 24px/1.1 var(--font-ui); color: var(--navy); white-space: nowrap;
 }
 /* ‹ › arrows, centred on the frame's left and right edges. A small nudge
    animation hints that there's more to see. */
@@ -629,17 +656,28 @@ body.vname-canvas .vname span { display: none; }
 @keyframes nudgeL { 50% { transform: translate(-6px, -50%); } }
 @keyframes nudgeR { 50% { transform: translate(6px, -50%); } }
 
-/* Caption bar under the photo. */
+/* The polaroid's thick bottom strip, with the caption "written" in marker.
+   Before the glass is smashed the writing is smudged (blurred) so it's a
+   tease too; once revealed it gets written out left to right. */
 .gv-caption {
-  display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 4px 20px 4px 0;
-  background: var(--white); color: var(--ink); font: 700 italic 28px var(--font-ui);
-  transform: skewX(-10deg);
+  position: relative; height: 74px; display: flex; align-items: center; justify-content: center;
+  padding: 0 10px;
 }
-.gv-caption .tag { background: var(--navy); color: var(--cyan-hi); padding: 0 16px; font-size: 24px; }
-.gv-caption .txt { flex: 1; }
-/* A little "pop" on the caption when its photo gets revealed. */
-.glass-view.broken .gv-caption { animation: capPop .35s var(--ease-pop) .1s both; }
-@keyframes capPop { from { transform: skewX(-10deg) scale(.9); } }
+.gv-caption .txt {
+  /* line-height .95: a long caption wraps onto 2 tight lines and still fits */
+  font: 700 32px/.95 "Caveat", "Segoe Print", "Bradley Hand", cursive; color: #1b2a6b;
+  transform: rotate(-1.5deg); text-align: center;
+  filter: blur(4px); opacity: .45; transition: filter .3s, opacity .3s;
+}
+.glass-view.broken .gv-caption .txt { filter: none; opacity: 1; animation: capWrite .7s steps(14) .15s both; }
+@keyframes capWrite { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* The role's tag as a little sticker slapped over the photo's bottom-right
+   corner (half on the photo, half on the white strip), out of the text's way. */
+.gv-caption .tag {
+  position: absolute; right: -6px; top: -16px; z-index: 3; transform: rotate(8deg);
+  background: var(--navy); color: var(--cyan-hi); padding: 2px 12px;
+  font: 800 italic 20px var(--font-ui); box-shadow: 2px 2px 0 rgba(0, 0, 0, .25);
+}
 
 /* 6e. SOCIAL LINK ------------------------------------------------------ */
 .slist { position: absolute; left: 50px; top: 120px; }
@@ -768,3 +806,8 @@ body.vname-canvas .vname span { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
+/* SYSTEM → MOTION: CALM (prefs.js adds the "calm" class to <html>).
+   Same idea as above, plus the floating shards are hidden. The glass smash
+   still plays: it only happens when you ask for it. */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+html.calm #shards { display: none; }

@@ -189,6 +189,20 @@ const App = (() => {
     updateHelp();
   }
 
+  // A short pop-up message ("Copied!") just above the help text. The #toast
+  // box lives in #stage, OUTSIDE #screen, so a screen redraw can't wipe it.
+  // Any screen can call App.toast("text").
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.classList.remove("show");
+    void el.offsetWidth;                       // forces a reflow, so the slide-in replays every time
+    el.classList.add("show");
+    clearTimeout(toastTimer);                  // a second toast restarts the timer
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
   // Just the bottom-right help, without redrawing the screen. Screens that
   // animate things themselves (ABOUT's glass) call this via App.updateHelp().
   function updateHelp() {
@@ -543,5 +557,5 @@ const App = (() => {
   addEventListener("resize", fitStage);
 
   // Everything other files are allowed to use:
-  return { portraitHTML, toTitle, renderScreen: () => renderScreen(), updateHelp };
+  return { portraitHTML, toTitle, renderScreen: () => renderScreen(), updateHelp, toast };
 })();
