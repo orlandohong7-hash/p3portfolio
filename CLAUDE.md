@@ -65,9 +65,3 @@ the intro hand-off breaks. Never open as `file://`: canvas pixel reads get block
 - Verify visual changes in the browser preview: menu AND title, and for layout changes
   several window shapes (e.g. 1280×640, 1280×800, 1024×768). Check console errors.
 - Two laptops share this repo: `git pull` before starting, commit and `git push` when done.
-
-## ⚠️ Copyright
-
-The video, intro clip and `assets/music/color-your-night.mp3` are copyrighted game media.
-The repo must stay **private**; never publish them (no public repo, artifact or deploy).
-Swap in the user's own media before the site goes public.
