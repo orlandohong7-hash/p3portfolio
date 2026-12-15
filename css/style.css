@@ -670,7 +670,10 @@ body.vname-canvas .vname span { display: none; }
   filter: blur(4px); opacity: .45; transition: filter .3s, opacity .3s;
 }
 .glass-view.broken .gv-caption .txt { filter: none; opacity: 1; animation: capWrite .7s steps(14) .15s both; }
-@keyframes capWrite { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* Reveals the caption left to right, as if being written. The negative numbers let the
+   text show a little OUTSIDE its box: handwritten letters (like a last "d") lean past
+   the edge, and a plain 0 would slice them off. */
+@keyframes capWrite { from { clip-path: inset(-12px 100% -12px -14px); } to { clip-path: inset(-12px -14px -12px -14px); } }
 /* The role's tag as a little sticker slapped over the photo's bottom-right
    corner (half on the photo, half on the white strip), out of the text's way. */
 .gv-caption .tag {

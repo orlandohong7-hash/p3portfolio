@@ -16,7 +16,7 @@ const CONTENT = {
   // The status box in the top-left: what you're up to right now.
   // Write it like a sentence; long ones wrap onto a second line.
   statusLabel: "CURRENT STATUS",
-  status: "Studying for finals",
+  status: "Chillin. It's Winter Break!",
 
   // Optional: put a photo in /assets and set its path, e.g. "assets/me.jpg".
   // It gets an automatic white→cyan→blue "anime duotone" filter.
@@ -83,18 +83,18 @@ const CONTENT = {
           ] },
         { tag: "Dev",     level: 59, name: "Full Stack Developer", text: "Small games and apps with Python, Kotlin, Luau, HTML, CSS, and JavaScript.",
           photos: [
-            { src: "assets/about/dev-1.jpg", caption: "My desk setup" },
-            { src: "assets/about/dev-2.jpg", caption: "This portfolio, early days" },
+            { src: "assets/about/dev-1.jpg", caption: "My desk setup", pos: "50% 100%" },  // pos: keep the bottom (the desk) in frame
+            { src: "assets/about/dev-2.webp", caption: "A Roblox game I made" },
           ] },
         { tag: "Design",  level: 42, name: "Mr. Circuits",         text: "Love building projects on a breadboard.",
-          photos: [{ src: "assets/about/design-1.jpg", caption: "A design I'm proud of" }] },
+          photos: [{ src: "assets/about/design-1.jpg", caption: "FPGA on a breadboard", pos: "50% 10%" }] },
         
         { tag: "Learn",   level: 63, name: "Lifelong Student",    text: "Always picking up something new.",
-          photos: [{ src: "assets/about/learn-1.jpg", caption: "At Illinois Tech" }] },
+          photos: [{ src: "assets/about/learn-1.jpg", caption: "Working out digital logic", pos: "34% 50%" }] },
         { tag: "Nerd",     level: 50, name: "Super Chud",       text: "I love Pokémon, Persona (obviously), and Overwatch.",
-          photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
+          photos: [{ src: "assets/about/nerd-1.jpg", caption: "Pokémon time" }] },
         { tag: "Fun",     level: 50, name: "Media Enjoyer",       text: "Favorite Show: Naruto\nFavorite Movie: Knives Out",
-          photos: [{ src: "assets/about/fun-1.jpg", caption: "Movie night" }] },
+          photos: [{ src: "assets/about/fun-1.jpg", caption: "Naruto night" }] },
       ],
     },
 
@@ -105,25 +105,21 @@ const CONTENT = {
         {
           name: "Languages",
           items: [
-            { name: "JavaScript", qty: 8, text: "Daily driver. DOM, async, canvas, Web Audio." },
-            { name: "HTML & CSS", qty: 9, text: "Layout, animation, responsive design." },
-            { name: "Python",     qty: 6, text: "Scripts, automation, data wrangling." },
-            { name: "Go",         qty: 4, text: "Small services and CLI tools." },
-          ],
-        },
-        {
-          name: "Frameworks",
-          items: [
-            { name: "React",   qty: 7, text: "Component-based UIs." },
-            { name: "Node.js", qty: 6, text: "APIs and tooling." },
+            { name: "Java",     qty: 8, text: "OOP, data structures, algorithms." },
+            { name: "Python",     qty: 8, text: "Scripts, automation, data wrangling." },
+            { name: "SQL",     qty: 7, text: "Queries, joins, and designing tables." },
+            { name: "Kotlin",     qty: 6, text: "Android apps and clean, modern code." },
+            { name: "Luau",     qty: 6, text: "Roblox scripting and game systems." },
+            { name: "JavaScript", qty: 6, text: "Daily driver. DOM, async, canvas, Web Audio." },
+            { name: "HTML & CSS", qty: 4, text: "Layout, animation, responsive design." },
+            
           ],
         },
         {
           name: "Tools",
           items: [
             { name: "Git",     qty: 8, text: "Branching, rebasing, reviewing." },
-            { name: "Figma",   qty: 6, text: "Mockups and prototypes." },
-            { name: "Roblox Studio", qty: 5, text: "Luau scripting and level building." },
+            { name: "Roblox Studio", qty: 8, text: "Luau scripting and level building." },
           ],
         },
       ],
